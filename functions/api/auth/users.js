@@ -1,5 +1,5 @@
 import { accessRow, can, forbidden, ownerAccess, portalUser, publicAccess, sameOrigin } from '../../lib/portal-access.js';
-import { accessRole, EXTRA_PERMISSIONS, OWNER_EMAIL } from '../../../shared/portal-permissions.js';
+import { accessRole, EXTRA_PERMISSIONS, MEMBER_PERMISSIONS, OWNER_EMAIL, PERMISSION_LABELS } from '../../../shared/portal-permissions.js';
 
 const fields = 'email, name, role, division, status, addedDate, access_role, access_grants, invited_by, accepted_at, access_revision';
 const emailFrom = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -9,18 +9,23 @@ const error = (message, status) => response({ success: false, error: message }, 
 
 function mayManage(user, email, row) {
   if (!can(user, 'manage_access') || email === OWNER_EMAIL || email === user.email) return false;
-  return user.accessRole === 'super_admin' || accessRole(email, row) === 'member';
+  return user.accessRole === 'super_admin' || accessRole(email, row) !== 'admin';
 }
 
 function grantable(user) {
-  return Object.keys(EXTRA_PERMISSIONS).filter(key => can(user, key) && (key !== 'invite' || can(user, 'manage_access')));
+  return Object.keys(PERMISSION_LABELS).filter(key => can(user, key) && (key !== 'invite' || can(user, 'manage_access')));
+}
+
+function availableRoles(user) {
+  if (user.accessRole === 'super_admin') return ['member', 'admin', 'custom'];
+  return MEMBER_PERMISSIONS.every(key => can(user, key)) ? ['member', 'custom'] : ['custom'];
 }
 
 function pickAccess(user, data) {
   const role = data.role || 'member';
-  if (role !== 'member' && !(role === 'admin' && user.accessRole === 'super_admin')) return null;
+  if (!availableRoles(user).includes(role)) return null;
   const grants = data.grants ?? [];
-  const allowed = grantable(user);
+  const allowed = grantable(user).filter(key => role === 'custom' || (role === 'member' && Object.hasOwn(EXTRA_PERMISSIONS, key)));
   if (!Array.isArray(grants) || grants.some(key => !allowed.includes(key))) return null;
   return { role, grants: JSON.stringify([...new Set(grants)]) };
 }
@@ -40,7 +45,7 @@ export async function onRequestGet({ request, env }) {
   const { results } = await statement.all();
   const members = results.map(row => ({ ...publicAccess(row), editable: mayManage(user, row.email.toLowerCase(), row) }));
   if (manages) members.unshift({ ...ownerAccess(), editable: false });
-  return response({ members, roles: user.accessRole === 'super_admin' ? ['member', 'admin'] : ['member'],
+  return response({ members, roles: availableRoles(user),
     grantable: grantable(user), canInvite: can(user, 'invite') });
 }
 

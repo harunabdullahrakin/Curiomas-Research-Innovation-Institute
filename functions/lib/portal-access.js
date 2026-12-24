@@ -1,5 +1,5 @@
 import { readCookie } from './amarauth.js';
-import { OWNER_EMAIL, accessRole, can, effectivePermissions, extraPermissions, roleLabel } from '../../shared/portal-permissions.js';
+import { OWNER_EMAIL, accessRole, can, effectivePermissions, roleLabel, selectedPermissions } from '../../shared/portal-permissions.js';
 
 export { can };
 
@@ -9,15 +9,15 @@ export function accessRow(db, email) {
   return db.prepare(`SELECT ${fields} FROM allowed_users WHERE LOWER(email) = ? LIMIT 1`).bind(email).first();
 }
 
-export function storedGrants(value) {
-  try { return extraPermissions(JSON.parse(value || '[]')); }
+function storedGrants(value, role) {
+  try { return selectedPermissions(JSON.parse(value || '[]'), role); }
   catch { return []; }
 }
 
 export function publicAccess(row) {
   const email = row.email.toLowerCase();
   const role = accessRole(email, row);
-  const grants = storedGrants(row.access_grants);
+  const grants = storedGrants(row.access_grants, role);
   if (!row.access_role && /coordinator/i.test(row.role || '') && !grants.includes('admissions')) grants.push('admissions');
   return {
     email, name: row.name || email, role: roleLabel(role), accessRole: role,

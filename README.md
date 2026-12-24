@@ -134,6 +134,6 @@ In the portal, open **Team access**, enter a Google email, choose a role, and ad
 
 - **Super Admin** is the protected owner account. It can assign Admin and Member roles and access system tools.
 - **Admin** manages Member accounts and invites, plus routine institute operations.
-- **Member** can edit and publish articles, manage research and datasets, update academics, and upload media. An Admin can grant additional permissions, including permission to invite Members.
+- **Member** can edit and publish articles, manage research and datasets, update academics, and upload media. An Admin can grant additional permissions, including permission to invite Members. Choose **Custom permissions** to grant individual abilities without the Member preset.
 
 For an existing D1 database, apply `migrations/0001_portal_access.sql` before deploying this version. New databases created with `schema.sql` already have these columns.

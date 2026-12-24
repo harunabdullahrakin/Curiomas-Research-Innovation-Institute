@@ -1,4 +1,4 @@
-import { EXTRA_PERMISSIONS, MEMBER_PERMISSIONS, roleLabel } from '../../shared/portal-permissions.js';
+import { MEMBER_PERMISSIONS, PERMISSION_LABELS, roleLabel } from '../../shared/portal-permissions.js';
 
 export function renderTeamAccess() {
   return `
@@ -17,7 +17,7 @@ export function renderTeamAccess() {
             <div class="form-group"><label class="form-label" for="teamRole">Role</label>
               <select class="form-input" id="teamRole" name="role"></select>
               <p id="teamRoleInfo" class="team-help"></p></div>
-            <fieldset id="teamPermissions" class="team-permissions"><legend>Extra permissions</legend><div id="teamPermissionChoices"></div></fieldset>
+            <fieldset id="teamPermissions" class="team-permissions"><legend id="teamPermissionLegend">Extra permissions</legend><div id="teamPermissionChoices"></div></fieldset>
             <div class="team-actions"><button class="btn btn-primary" id="teamSave" type="submit">Create invite</button>
               <button class="btn btn-secondary" id="teamCancel" type="button" hidden>Cancel edit</button></div>
           </form>
@@ -89,17 +89,23 @@ export function mountTeamAccess() {
 
   function roleInfo() {
     const admin = role.value === 'admin';
+    const custom = role.value === 'custom';
     get('teamRoleInfo').textContent = admin
       ? 'Manage members, invitations, and institute content and settings.'
+      : custom ? 'Choose exactly what this person can do.'
       : 'Edit and publish articles, manage research and datasets, update academics, and upload media.';
-    get('teamPermissions').hidden = admin || !available.length;
+    get('teamPermissionLegend').textContent = custom ? 'Permissions' : 'Extra permissions';
+    for (const label of choices.querySelectorAll('label')) {
+      label.hidden = !custom && MEMBER_PERMISSIONS.includes(label.querySelector('input').value);
+    }
+    get('teamPermissions').hidden = admin || !available.some(key => custom || !MEMBER_PERMISSIONS.includes(key));
   }
 
   function resetForm() {
     editing = undefined;
     form.reset();
     email.readOnly = false;
-    role.value = 'member';
+    role.selectedIndex = 0;
     get('teamFormTitle').textContent = 'Invite a member';
     save.textContent = 'Create invite';
     cancel.hidden = true;
@@ -156,7 +162,7 @@ export function mountTeamAccess() {
       const state = member.status === 'Disabled' ? 'Revoked' : member.status;
       summary.append(textElement('span', member.role, 'team-badge'), textElement('span', state, 'team-badge'));
       if (member.grants?.length) {
-        summary.append(textElement('span', member.grants.map(key => EXTRA_PERMISSIONS[key]).join(' · '), 'team-help'));
+        summary.append(textElement('span', member.grants.map(key => PERMISSION_LABELS[key]).join(' · '), 'team-help'));
       }
       identity.append(summary);
       const actions = textElement('div', '', 'team-actions');
@@ -180,12 +186,12 @@ export function mountTeamAccess() {
       available = result.grantable;
       role.replaceChildren(...result.roles.map(value => new Option(roleLabel(value), value)));
       for (const key of available) {
-        if (MEMBER_PERMISSIONS.includes(key) || !EXTRA_PERMISSIONS[key]) continue;
+        if (!PERMISSION_LABELS[key]) continue;
         const label = textElement('label', '', 'team-permission');
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
         checkbox.value = key;
-        label.append(checkbox, document.createTextNode(EXTRA_PERMISSIONS[key]));
+        label.append(checkbox, document.createTextNode(PERMISSION_LABELS[key]));
         choices.append(label);
       }
       form.hidden = !result.canInvite;
@@ -201,7 +207,8 @@ export function mountTeamAccess() {
     const recipient = email.value.trim().toLowerCase();
     const displayName = name.value.trim();
     const selectedRole = role.value;
-    const grants = selectedRole === 'member' ? [...choices.querySelectorAll('input:checked')].map(input => input.value) : [];
+    const grants = selectedRole === 'admin' ? [] : [...choices.querySelectorAll('input:checked')]
+      .filter(input => !input.closest('label').hidden).map(input => input.value);
     save.disabled = true;
     status();
     share.hidden = true;
