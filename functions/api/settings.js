@@ -36,7 +36,6 @@ const DEFAULT_SETTINGS = {
   branding: {
     name: "Curiomas Research & Innovation Institute",
     logoUrl: "",
-    autzAppId: "",
     emailjsTemplateId: ""
   },
   navbar: {

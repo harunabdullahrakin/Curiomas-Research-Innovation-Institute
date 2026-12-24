@@ -13,7 +13,6 @@ import '../css/word-editor.css';
 // 2. Underlying Institute Data Layer & Module Engines
 import '../js/config.js';
 import '../js/app.js';
-import '../js/auth.js';
 import '../js/doc-sanitize.js';
 import '../js/word-editor.js';
 import '../js/ai-catalog.js';

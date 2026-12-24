@@ -1,7 +1,7 @@
 /* ==========================================================================
    CURIOMAS RESEARCH & INNOVATION INSTITUTE (CRII)
    Portal & Admin Management Stylesheet
-   Modern, Light/Dark Adaptive, Autz.org Integrated
+   Modern, Light/Dark Adaptive
    Clean Default System Font for Optimal Legibility
    ========================================================================== */
 
@@ -890,7 +890,7 @@ a, button, input[type="button"], input[type="submit"], input[type="checkbox"], i
 }
 
 /* ==========================================================================
-   AUTZ.ORG LOGIN SCREEN
+   INSTITUTE LOGIN SCREEN
    ========================================================================== */
 .auth-wrapper {
   min-height: 80vh;
@@ -935,46 +935,6 @@ a, button, input[type="button"], input[type="submit"], input[type="checkbox"], i
   color: var(--text-secondary);
   line-height: 1.5;
   margin-bottom: 2rem;
-}
-
-.autz-login-btn {
-  width: 100%;
-  padding: 0.9rem 1.5rem;
-  background: #0f172a;
-  color: #ffffff;
-  border: 1px solid #334155;
-  border-radius: 12px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.85rem;
-  box-shadow: var(--shadow-md);
-  transition: all 0.2s ease;
-  font-family: inherit;
-}
-
-[data-theme="dark"] .autz-login-btn {
-  background: #ffffff;
-  color: #0f172a;
-  border-color: #e2e8f0;
-}
-
-.autz-login-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-  filter: brightness(1.1);
-}
-
-.autz-logo-badge {
-  background: #ea580c;
-  color: #ffffff;
-  font-weight: 800;
-  padding: 0.2rem 0.5rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
 }
 
 .security-badge {

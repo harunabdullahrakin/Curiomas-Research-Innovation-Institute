@@ -9,7 +9,7 @@
  * - Interns & Core Leadership Team Roster CRUD Management
  * - Configurable Hero Section Background Video, Blur Intensity Slider & Live Preview
  * - Admissions Queue Review Modal
- * - Autz.org Whitelist Access Control
+ * - Institute Member Access Control
  */
 
 let currentTab = 'overview';
@@ -2384,11 +2384,9 @@ window.removeAllowedEmail = async function(email) {
 function initInstituteSettings() {
   const titleInput = document.getElementById('settingNavbarTitle');
   const logoInput = document.getElementById('settingLogoUrl');
-  const appIdInput = document.getElementById('settingAutzAppId');
 
   if (titleInput) titleInput.value = window.CRII_API.getInstituteName();
   if (logoInput) logoInput.value = window.CRII_API.getInstituteLogo();
-  if (appIdInput) appIdInput.value = window.CRII_API.getAutzAppId();
 
   const form = document.getElementById('instituteSettingsForm');
   if (form) {
@@ -2396,12 +2394,10 @@ function initInstituteSettings() {
       e.preventDefault();
       const newTitle = titleInput ? titleInput.value : '';
       const newLogo = logoInput ? logoInput.value : '';
-      const newAppId = appIdInput ? appIdInput.value : '';
 
       await window.CRII_API.saveInstituteSettings({
         name: newTitle,
-        logo: newLogo,
-        autzAppId: newAppId
+        logo: newLogo
       });
 
       window.showToast('Institute settings saved to database!', 'success');

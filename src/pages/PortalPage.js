@@ -1024,7 +1024,7 @@ export function renderPortalPageHtml() {
       </div>
 
       <!-- ====================================================================
-           TAB 5: ACCESS CONTROL & PERMISSIONS (AUTZ WHITELIST)
+           TAB 5: ACCESS CONTROL & PERMISSIONS (MEMBER ALLOWLIST)
            ==================================================================== -->
       <div id="tab-permissions" class="portal-tab-content" style="display:none;">
         <div class="portal-topbar">
@@ -1474,14 +1474,6 @@ export function renderPortalPageHtml() {
                 ${renderMediaPickerField({ id: 'settingLogoUrl', accept: 'image/*', uploadLabel: 'Upload Logo', placeholder: 'Paste logo URL or server path (/assets/curiomas-no-bg.png)' })}
                 <span style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">
                   Replaces the default quantum vector emblem in the navbar.
-                </span>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="settingAutzAppId">Single Sign-On App ID</label>
-                <input type="text" id="settingAutzAppId" class="form-input" placeholder="gqiqh6qia">
-                <span style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">
-                  Registered application identifier for institute Single Sign-On.
                 </span>
               </div>
 

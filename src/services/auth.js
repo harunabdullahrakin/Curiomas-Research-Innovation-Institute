@@ -115,36 +115,6 @@ export class AuthService {
   }
 
   /**
-   * Exchange Autz.org SSO authorization code for session
-   */
-  async handleAuthCode(code) {
-    if (!code) return { success: false, error: 'No authorization code provided' };
-
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-        credentials: 'include'
-      });
-
-      const data = await res.json();
-      if (res.ok && data.success) {
-        this.token = data.token;
-        this.currentUser = data.user;
-        this.isVerified = true;
-        localStorage.setItem('crii_auth_token', data.token);
-        localStorage.setItem('crii_auth_user', JSON.stringify(data.user));
-        return { success: true, user: data.user, token: data.token };
-      } else {
-        return { success: false, error: data.error || 'Authentication rejected' };
-      }
-    } catch (e) {
-      return { success: false, error: 'Network error connecting to authentication service' };
-    }
-  }
-
-  /**
    * Logout and terminate session on server and client
    */
   async logout() {

@@ -11,7 +11,6 @@ INSTITUTE_NAME = "Curiomas Research & Innovation Institute"
 ACRONYM = "CRII"
 MOTTO = "Turning Curiosity into Action"
 ADMIN_EMAIL = "harunabdullahrakin@gmail.com"
-AUTZ_APP_ID = "gqiqh6qia"
 
 # ==============================================================================
 # Cloudflare D1 Database & R2 Storage Bindings

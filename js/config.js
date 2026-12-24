@@ -1,6 +1,6 @@
 /**
  * CURIOMAS RESEARCH & INNOVATION INSTITUTE (CRII)
- * Dual-Mode Data Layer & Autz.org Authentication Client
+ * Dual-Mode Data Layer & Institute Authentication Client
  * Compatible with Cloudflare D1 SQL Relational Database + Zero-Downtime Local Persistence
  */
 
@@ -8,7 +8,6 @@ const CRII_CONFIG = {
   DEFAULT_INSTITUTE_NAME: "Curiomas Research & Innovation Institute",
   ACRONYM: "CRII",
   MOTTO: "Turning Curiosity into Action",
-  DEFAULT_AUTZ_APP_ID: "gqiqh6qia",
   API_BASE: "/api",
   STORAGE_KEYS: {
     THEME: "crii_theme_mode",
@@ -16,7 +15,6 @@ const CRII_CONFIG = {
     INSTITUTE_NAME: "crii_custom_navbar_title",
     INSTITUTE_LOGO: "crii_custom_logo_url",
     HERO_SETTINGS: "crii_hero_settings_v1",
-    AUTZ_APP_ID: "crii_autz_app_id",
     AUTH_USER: "crii_auth_user",
     AUTH_TOKEN: "crii_auth_token",
     ALLOWED_USERS: "crii_allowed_users_v1",
@@ -228,9 +226,6 @@ class CriiApiClient {
         if (settings && settings.branding) {
           if (settings.branding.name) localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.INSTITUTE_NAME, settings.branding.name);
           if (settings.branding.logoUrl) localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.INSTITUTE_LOGO, settings.branding.logoUrl);
-          if (settings.branding.autzAppId && settings.branding.autzAppId !== "t0i7jkia") {
-            localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.AUTZ_APP_ID, settings.branding.autzAppId);
-          }
         }
       }
     } catch (e) {}
@@ -455,21 +450,6 @@ class CriiApiClient {
     return sanitized;
   }
 
-  getAutzAppId() {
-    const stored = localStorage.getItem(CRII_CONFIG.STORAGE_KEYS.AUTZ_APP_ID);
-    if (!stored || stored === "t0i7jkia") {
-      localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.AUTZ_APP_ID, "gqiqh6qia");
-      return "gqiqh6qia";
-    }
-    return stored;
-  }
-
-  setAutzAppId(appId) {
-    const sanitized = (appId || "").trim();
-    localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.AUTZ_APP_ID, sanitized);
-    return sanitized;
-  }
-
   getEmailjsTemplateId() {
     return localStorage.getItem(CRII_CONFIG.STORAGE_KEYS.EMAILJS_TEMPLATE_ID) || "zhelx7y";
   }
@@ -505,7 +485,6 @@ class CriiApiClient {
     return {
       name: this.getInstituteName(),
       logoUrl: this.getInstituteLogo(),
-      autzAppId: this.getAutzAppId(),
       emailjsTemplateId: this.getEmailjsTemplateId()
     };
   }
@@ -514,7 +493,6 @@ class CriiApiClient {
     if (!settings) return;
     if (settings.name) this.setInstituteName(settings.name);
     if (settings.logo !== undefined) this.setInstituteLogo(settings.logo);
-    if (settings.autzAppId) this.setAutzAppId(settings.autzAppId);
     if (settings.emailjsTemplateId) this.setEmailjsTemplateId(settings.emailjsTemplateId);
 
     try {
@@ -527,7 +505,6 @@ class CriiApiClient {
           value: {
             name: this.getInstituteName(),
             logoUrl: this.getInstituteLogo(),
-            autzAppId: this.getAutzAppId(),
             emailjsTemplateId: this.getEmailjsTemplateId()
           },
           updatedBy: user ? (user.name || user.email) : "Administrator"
@@ -540,36 +517,6 @@ class CriiApiClient {
       }
     } catch (e) {
       console.warn("Failed to sync branding settings to D1:", e);
-    }
-  }
-
-  // --- AUTZ.ORG OAUTH & STRICT WHITELIST AUTHENTICATION ---
-  async exchangeAutzCode(code) {
-    if (!code) {
-      return { success: false, error: "Missing authorization code from Single Sign-On" };
-    }
-
-    try {
-      const res = await fetch(`${CRII_CONFIG.API_BASE}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: code,
-          appId: this.getAutzAppId()
-        })
-      });
-
-      const data = await res.json();
-      if (res.ok && data.success) {
-        localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.AUTH_USER, JSON.stringify(data.user));
-        localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.AUTH_TOKEN, data.token);
-        return { success: true, user: data.user, token: data.token };
-      } else {
-        return { success: false, error: data.error || "Authentication failed" };
-      }
-    } catch (e) {
-      console.error("Autz login error:", e);
-      return { success: false, error: "Failed to connect to authentication backend" };
     }
   }
 
@@ -588,15 +535,10 @@ class CriiApiClient {
   async logout() {
     const token = this.getAuthToken();
     try {
-      if (token) {
-        await fetch(`${CRII_CONFIG.API_BASE}/auth/logout`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          }
-        });
-      }
+      await fetch(`${CRII_CONFIG.API_BASE}/auth/logout`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
     } catch (e) {}
     localStorage.removeItem(CRII_CONFIG.STORAGE_KEYS.AUTH_USER);
     localStorage.removeItem(CRII_CONFIG.STORAGE_KEYS.AUTH_TOKEN);

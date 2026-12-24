@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS settings (
   updatedBy TEXT
 );
 
--- 5. Authorized Whitelist Users Table (Autz.org & Cloudflare D1 SQL)
+-- 5. Authorized Users Table (Cloudflare D1 SQL)
 CREATE TABLE IF NOT EXISTS allowed_users (
   email TEXT PRIMARY KEY,
   name TEXT NOT NULL,

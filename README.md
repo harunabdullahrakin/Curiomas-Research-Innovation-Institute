@@ -1,7 +1,7 @@
 # Curiomas Research & Innovation Institute (CRII)
 > *"Bring structure to your research — A secure platform for developing and sharing reproducible methods."*
 
-An autonomous, student-led scientific institute web platform built for high-performance hosting on **Cloudflare Pages** with **Autz.org SSO** authentication and serverless **Cloudflare Pages Functions** (`/functions/api/`).
+An autonomous, student-led scientific institute web platform built for high-performance hosting on **Cloudflare Pages** with **AmarAuth SSO** authentication and serverless **Cloudflare Pages Functions** (`/functions/api/`).
 
 ---
 
@@ -24,9 +24,9 @@ An autonomous, student-led scientific institute web platform built for high-perf
   - Interactive institutional inquiry form, admissions desk info, and direct channels.
 - **Cookie Consent Banner**:
   - Clean floating cookie & session storage banner with "Accept All" and preference controls.
-- **Autz.org SSO Authentication & Whitelist Access Control**:
-  - Direct integration with **Autz.org** (App ID: `gqiqh6qia` or customizable in settings).
-  - **Strict Whitelist Verification**: Only pre-authorized Gmail/Autz accounts can access the portal.
+- **AmarAuth SSO Authentication & Whitelist Access Control**:
+  - Google sign-in through **AmarAuth**.
+  - **Strict Whitelist Verification**: Only accounts with pre-authorized verified email addresses can access the portal.
   - Super Admin (`harunabdullahrakin@gmail.com`) can add/revoke allowed emails and assign permission roles (*Super Admin*, *Research Fellow*, *Intern Coordinator*).
   - Anti-SQL injection, type-safe data access, and parameterized operations.
 - **Admin Management Portal (`portal.html`)**:
@@ -47,26 +47,25 @@ curiomas-crii/
 ├── article.html            # Article Reader with Reading Bar & Math Formatting
 ├── interns.html            # Student Fellows Roster & Admissions Application
 ├── contact.html            # Contact & Institutional Collaboration Page
-├── portal.html             # Admin Management Portal & Autz.org Login
+├── portal.html             # Admin Management Portal & AmarAuth Login
 ├── css/
 │   ├── style.css           # Core Design System (Light & Dark Mode, 85% Nav, Video)
 │   ├── components.css      # Reusable Cards, Buttons, Badges, Modals, Forms
 │   └── portal.css          # Admin Portal & Split-Pane Editor Layouts
 ├── js/
-│   ├── config.js           # Autz SSO, Whitelist Permissions & Data Layer
+│   ├── config.js           # Institute Access & Data Layer
 │   ├── app.js              # Theme Engine, Custom Cursor, Cookies, Branding
 │   ├── research.js         # Papers & Datasets Catalog Filtering
 │   ├── blog.js             # Blog rendering and tag filters
 │   ├── article.js          # Reader view with markdown parser & reading bar
 │   ├── interns.js          # Roster showcase & application handler
-│   ├── auth.js             # Autz.org authentication & verification logic
 │   └── portal.js           # CRUD, Admissions Review, Settings & Whitelist
 ├── functions/              # Cloudflare Pages Functions (Serverless Backend)
 │   ├── _middleware.js      # Global CORS & Security Headers
 │   └── api/
 │       ├── stats.js        # GET /api/stats (Institute statistics)
 │       ├── auth/
-│       │   ├── login.js    # POST /api/auth/login (Autz.org code exchange & SQL whitelist verify)
+│       │   ├── login.js    # Retired login endpoint (HTTP 410)
 │       │   ├── me.js       # GET /api/auth/me (Active SQL session verification)
 │       │   ├── logout.js   # POST /api/auth/logout (Session termination in SQL)
 │       │   └── users.js    # GET/POST/DELETE /api/auth/users (D1 SQL whitelist management)
@@ -112,7 +111,7 @@ In the Portal, click **"Harun Abdullah Rakin (Super Admin)"** to test instant au
 ```powershell
 cd C:\Users\USER\.gemini\antigravity\scratch\curiomas-crii
 git add .
-git commit -m "Redesign CRII platform with Autz.org, floating navbar, video hero, and light mode"
+git commit -m "Update Curiomas platform"
 git push -u origin main
 ```
 

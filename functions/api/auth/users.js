@@ -2,7 +2,7 @@ import { adminRequired, instituteAdmin } from '../../lib/institute-admin.js';
 
 /**
  * Cloudflare Pages Function: /api/auth/users
- * Whitelist Management for Autz.org accounts via Cloudflare D1 SQL database
+ * Institute member allowlist management via Cloudflare D1 SQL database
  */
 
 async function ensureTables(db) {
