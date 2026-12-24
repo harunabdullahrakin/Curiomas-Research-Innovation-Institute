@@ -1,3 +1,5 @@
+import { adminRequired, instituteAdmin } from '../../lib/institute-admin.js';
+
 /**
  * Cloudflare Pages Function: /api/auth/users
  * Whitelist Management for Autz.org accounts via Cloudflare D1 SQL database
@@ -32,6 +34,7 @@ async function ensureTables(db) {
 }
 
 export async function onRequestGet(context) {
+  if (!await instituteAdmin(context.request, context.env)) return adminRequired();
   const { env } = context;
 
   if (env && env.DB) {
@@ -102,6 +105,7 @@ export async function onRequestGet(context) {
 }
 
 export async function onRequestPost(context) {
+  if (!await instituteAdmin(context.request, context.env)) return adminRequired();
   const { request, env } = context;
 
   try {
@@ -169,6 +173,7 @@ export async function onRequestPost(context) {
 }
 
 export async function onRequestDelete(context) {
+  if (!await instituteAdmin(context.request, context.env)) return adminRequired();
   const { request, env } = context;
 
   try {

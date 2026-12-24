@@ -8,88 +8,11 @@
  * - Safe multi-statement parsing, batch execution, and execution timing
  */
 
-function fromBase64Url(base64url) {
-  let base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
-  while (base64.length % 4) base64 += '=';
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
-
-async function verifyToken(token, secret) {
-  try {
-    if (!token || !token.startsWith('crii_v2.')) return null;
-    const parts = token.split('.');
-    if (parts.length !== 3) return null;
-
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-      'raw',
-      enc.encode(secret),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['verify']
-    );
-
-    const sigBytes = fromBase64Url(parts[2]);
-    const isValid = await crypto.subtle.verify('HMAC', key, sigBytes, enc.encode(parts[1]));
-    if (!isValid) return null;
-
-    const payloadJson = new TextDecoder().decode(fromBase64Url(parts[1]));
-    const payload = JSON.parse(payloadJson);
-    if (!payload || !payload.exp || Date.now() > payload.exp) return null;
-
-    return payload.user;
-  } catch (e) {
-    return null;
-  }
-}
+import { instituteAdmin } from '../lib/institute-admin.js';
 
 async function authenticateRequest(request, env) {
-  let token = "";
-  const authHeader = request.headers.get("Authorization");
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    token = authHeader.replace("Bearer ", "").trim();
-  }
-  if (!token) {
-    const customHeader = request.headers.get("X-Auth-Token");
-    if (customHeader) token = customHeader.trim();
-  }
-  if (!token) {
-    const cookieHeader = request.headers.get("Cookie") || "";
-    const match = cookieHeader.match(/(?:^|;\s*)crii_session=([^;]*)/);
-    if (match) token = decodeURIComponent(match[1]).trim();
-  }
-
-  // Check cryptographic signature
-  const secret = (env && (env.AUTH_SECRET || env.ADMIN_EMAIL)) || "crii_institute_jwt_hmac_secret_2026";
-  if (token) {
-    const verified = await verifyToken(token, secret);
-    if (verified) return { authenticated: true, user: verified };
-
-    // Check sessions table in D1
-    if (env && env.DB) {
-      try {
-        const row = await env.DB.prepare(
-          "SELECT * FROM sessions WHERE token = ? AND expiresAt > datetime('now')"
-        ).bind(token).first();
-        if (row && row.user_json) {
-          return { authenticated: true, user: JSON.parse(row.user_json) };
-        }
-      } catch (e) {
-        // sessions table query error
-      }
-    }
-  }
-
-  // Also check if admin email header or dev token matches
-  const adminHeader = request.headers.get("X-Admin-Email");
-  if (adminHeader && adminHeader.toLowerCase() === "harunabdullahrakin@gmail.com") {
-    return { authenticated: true, user: { email: adminHeader, role: "Super Admin" } };
-  }
-
-  return { authenticated: false, error: "Unauthorized access" };
+  const user = await instituteAdmin(request, env);
+  return { authenticated: Boolean(user), user };
 }
 
 function splitSqlStatements(sql) {

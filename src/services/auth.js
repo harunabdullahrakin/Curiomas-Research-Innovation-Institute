@@ -44,7 +44,8 @@ export class AuthService {
   isAuthenticated() {
     const token = this.getToken();
     const user = this.getCurrentUser();
-    if (!token || !user) return false;
+    if (!user) return false;
+    if (!token) return this.isVerified && user.authProvider === 'amarauth';
 
     // If it's a signed v2 token, verify local expiration
     if (token.startsWith('crii_v2.')) {
@@ -68,10 +69,6 @@ export class AuthService {
    */
   async verifySession() {
     const token = this.getToken();
-    if (!token) {
-      return { authenticated: false, user: null };
-    }
-
     try {
       const headers = { 'Accept': 'application/json' };
       if (token) {
@@ -89,13 +86,17 @@ export class AuthService {
         if (data.authenticated && data.user) {
           this.currentUser = data.user;
           this.isVerified = true;
+          if (data.user.authProvider === 'amarauth') {
+            this.token = null;
+            localStorage.removeItem('crii_auth_token');
+          }
           localStorage.setItem('crii_auth_user', JSON.stringify(data.user));
           return { authenticated: true, user: data.user };
         }
       } else if (res.status === 401) {
         const data = await res.json().catch(() => ({}));
         // If explicitly revoked by admin, wipe session
-        if (data.revoked) {
+        if (data.revoked || !token) {
           this.clearSession();
           return { authenticated: false, revoked: true, user: null };
         }

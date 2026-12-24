@@ -56,9 +56,12 @@ export function renderLoginPageHtml() {
             </p>
 
             <div style="display: flex; flex-direction: column; gap: 1rem;">
-              <a id="loginWithAutzBtn" class="login-primary-btn" href="#" style="text-decoration:none;">
+              <a class="login-primary-btn" href="/api/auth/amarauth/start" style="text-decoration:none;">
+                <span>Continue with AmarAuth</span>
+              </a>
+              <a id="loginWithAutzBtn" class="login-back-link" href="#" style="justify-content:center;">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                <span>Login with your account</span>
+                <span>Continue with Autz.org</span>
               </a>
 
               <div id="loginStatus" style="display:none; text-align: center; padding: 0.9rem; border-radius: 12px; font-size: 0.88rem; line-height: 1.5; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.25); color: var(--accent-primary);"></div>
@@ -107,6 +110,15 @@ export async function mountLoginPage(router) {
 
   // Check if returning from SSO with code
   const urlParams = new URLSearchParams(window.location.search);
+  const failed = urlParams.get('amarauth');
+  if (failed && loginError) {
+    loginError.style.display = 'block';
+    loginError.textContent = failed === 'denied'
+      ? 'This Google account is not on the institute access list.'
+      : 'AmarAuth sign-in did not finish. Try again.';
+    urlParams.delete('amarauth');
+    window.history.replaceState({}, '', window.location.pathname + (urlParams.size ? '?' + urlParams : ''));
+  }
   const code = urlParams.get('auth_code') || urlParams.get('code');
 
   if (code) {

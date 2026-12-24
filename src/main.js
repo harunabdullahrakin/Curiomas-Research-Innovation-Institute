@@ -56,7 +56,7 @@ function bootstrap() {
   initSearchModal(router);
 
   // Background Session Validation with Cloudflare D1 SQL
-  auth.verifySession().then(res => {
+  const sessionCheck = auth.verifySession().then(res => {
     if (res.authenticated) {
       document.querySelectorAll('.nav-login-btn, .nav-explore-btn, .mobile-login-pill').forEach(btn => {
         const span = btn.querySelector('span');
@@ -67,7 +67,9 @@ function bootstrap() {
     }
   });
 
-  router.resolveRoute(window.location.pathname, window.location.hash);
+  const resolve = () => router.resolveRoute(window.location.pathname, window.location.hash);
+  if (/^\/(portal|login)(?:\/|$)/.test(currentPath)) sessionCheck.then(resolve);
+  else resolve();
   initPwaAndOfflineEngine();
 }
 

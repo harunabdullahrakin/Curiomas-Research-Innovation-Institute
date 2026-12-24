@@ -50,14 +50,9 @@ export async function onRequestGet(context) {
     token = authHeader.replace("Bearer ", "").trim();
   }
 
-  // Also fallback to HttpOnly session cookie
-  if (!token) {
-    const cookieHeader = request.headers.get("Cookie") || "";
-    const match = cookieHeader.match(/(?:^|;\s*)crii_session=([^;]*)/);
-    if (match) {
-      token = decodeURIComponent(match[1]).trim();
-    }
-  }
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const match = cookieHeader.match(/(?:^|;\s*)crii_session=([^;]*)/);
+  if (match && (!token || match[1].startsWith('crii_aa_'))) token = decodeURIComponent(match[1]).trim();
 
   if (!token) {
     return new Response(JSON.stringify({

@@ -122,3 +122,9 @@ In the Cloudflare dashboard:
 - **Build output directory**: `.` *(a single dot)*
 - **Root directory**: *Leave blank*
 - Click **Save and Deploy**!
+
+## AmarAuth sign-in
+
+Register `https://www.curiomas.zone.id/api/auth/amarauth/callback` as the exact callback in the [AmarAuth dashboard](https://amarauth.vercel.app/developers). Set the `AMARAUTH_CLIENT_ID` and `AMARAUTH_CLIENT_SECRET` encrypted bindings in the Cloudflare Pages production environment, then redeploy. Set `AMARAUTH_CALLBACK_URL` only if you're registering a different origin.
+
+Use **Continue with AmarAuth** at `/login`. A verified AmarAuth email must match an active institute member, the configured director, or an existing `ALLOWED_EMAILS` entry. Institute roles and access are still assigned by Curiomas.
