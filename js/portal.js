@@ -12,7 +12,24 @@
  * - Institute Member Access Control
  */
 
+import { mountTeamAccess } from '../src/components/TeamAccess.js';
+
 let currentTab = 'overview';
+const tabPermissions = {
+  posts: 'editorial', datasets: 'research', divisions: 'research', academics: 'academics',
+  roster: 'roster', interns: 'admissions', cohorts: 'admissions', recruit: 'admissions', storage: 'media',
+  aliases: 'system', sql: 'system', aihelp: 'system', settings: 'settings', emailer: 'settings',
+  composer: 'editorial', applications: 'admissions',
+};
+
+function hasPermission(permission) {
+  return window.CRII_AUTH?.getUser()?.permissions?.includes(permission) === true;
+}
+
+function canOpenTab(tab) {
+  if (tab === 'permissions') return hasPermission('invite') || hasPermission('manage_access');
+  return !tabPermissions[tab] || hasPermission(tabPermissions[tab]);
+}
 let cachedPosts = [];
 let cachedInternsData = { activeInterns: [], applications: [] };
 let cachedDatasets = [];
@@ -58,7 +75,6 @@ async function syncPortalDivisionControls(divisionsOverride) {
 
   fillSelectWithDivisions(document.getElementById('dsCategoryInput'), cachedDivisions, { emptyLabel: 'Create a division first' });
   fillSelectWithDivisions(document.getElementById('resDivisionInput'), cachedDivisions, { includeExecutive: true });
-  fillSelectWithDivisions(document.getElementById('newAllowedDivision'), cachedDivisions, { includeExecutive: true });
   fillSelectWithDivisions(document.getElementById('cohortDivisionInput'), cachedDivisions, { includeAllLabel: 'All Research Tracks' });
 
   const bloggerDl = document.getElementById('bloggerCategoryDatalist');
@@ -115,19 +131,26 @@ async function initPortalDashboard() {
     userAvatarEl.innerText = initial;
   }
 
+  document.querySelectorAll('.portal-nav-btn, [data-team-tab]').forEach(link => {
+    if (!canOpenTab(link.dataset.tab || link.dataset.teamTab)) link.style.display = 'none';
+  });
+  if (canOpenTab('permissions')) mountTeamAccess();
   initSidebarNavigation();
   initSidebarToggle();
-  initBloggerEditor();
-  initRosterManagement();
-  initHeroAppearanceSettings();
-  initDatasetForm();
-  initApplicationModal();
-  initAccessControl();
-  initInstituteSettings();
-  initFestiveSettings();
-  initEmailComposer();
-  initStorageDropzone();
-  initAliasesTab();
+  if (hasPermission('editorial')) initBloggerEditor();
+  if (hasPermission('roster')) initRosterManagement();
+  if (hasPermission('research')) initDatasetForm();
+  if (hasPermission('admissions')) initApplicationModal();
+  if (!hasPermission('invite')) document.getElementById('reviewAppGrantAccess')?.closest('label')?.remove();
+  if (hasPermission('settings')) {
+    initHeroAppearanceSettings();
+    initInstituteSettings();
+    initFestiveSettings();
+    initEmailComposer();
+  }
+  if (hasPermission('media')) initStorageDropzone();
+  if (hasPermission('system')) initAliasesTab();
+  else document.getElementById('settingsAiApiManagerCard')?.remove();
 
   await refreshDashboardData();
 }
@@ -267,6 +290,7 @@ function initSidebarNavigation() {
 }
 
 function showTab(tabName) {
+  if (!canOpenTab(tabName)) tabName = 'overview';
   document.querySelectorAll('.portal-tab-content').forEach(el => el.style.display = 'none');
   const target = document.getElementById(`tab-${tabName}`);
   if (target) target.style.display = 'block';
@@ -287,10 +311,7 @@ function showTab(tabName) {
     syncPortalDivisionControls();
     renderRosterGrid();
   }
-  if (tabName === 'access' && typeof renderAllowedUsersTable === 'function') {
-    syncPortalDivisionControls();
-    renderAllowedUsersTable();
-  }
+  if (tabName === 'permissions' && typeof window.refreshTeamAccess === 'function') window.refreshTeamAccess();
   if (tabName === 'applications' && typeof renderApplicationsTable === 'function') {
     syncPortalDivisionControls();
     renderApplicationsTable();
@@ -317,7 +338,7 @@ function showTab(tabName) {
   if (tabName === 'recruit' && typeof window.renderRecruitTab === 'function') {
     window.renderRecruitTab();
   }
-  if (tabName === 'settings' && typeof window.loadAiProvidersManager === 'function') {
+  if (tabName === 'settings' && hasPermission('system') && typeof window.loadAiProvidersManager === 'function') {
     window.loadAiProvidersManager();
   }
   if (tabName === 'academics' && typeof window.loadAdminAcademics === 'function') {
@@ -357,7 +378,6 @@ async function refreshDashboardData() {
   renderDatasetsTable();
   await renderDivisionsTab();
   await renderCohortsTab();
-  await renderAllowedUsersTable();
 }
 
 // -----------------------------------------------------------------------------
@@ -1496,7 +1516,7 @@ window.closeResearcherModal = function() {
 };
 
 window.deleteResearcher = async function(id) {
-  if (window.confirm('Delete this researcher from the institute roster? This also revokes their portal login permissions.')) {
+  if (window.confirm('Remove this researcher from the institute roster? Manage portal access in Team access.')) {
     await window.CRII_API.deleteIntern(id);
     cachedInternsData.activeInterns = (cachedInternsData.activeInterns || []).filter(m => m.id !== id);
     renderRosterGrid();
@@ -2019,7 +2039,7 @@ function initApplicationModal() {
 
       const role = document.getElementById('reviewAppRoleSelect')?.value || 'Research Fellow';
       const division = document.getElementById('reviewAppDivisionSelect')?.value || app.preferredDivision || 'Scientific Division';
-      const grantLoginAccess = document.getElementById('reviewAppGrantAccess')?.checked ?? true;
+      const grantLoginAccess = hasPermission('invite') && (document.getElementById('reviewAppGrantAccess')?.checked ?? true);
       const addToRoster = document.getElementById('reviewAppAddToRoster')?.checked ?? true;
       const sendEmail = document.getElementById('reviewAppSendEmail')?.checked ?? true;
 
@@ -2302,82 +2322,6 @@ window.deleteDataset = async function(id) {
     } catch (err) {
       window.alert('Failed to delete dataset: ' + (err.message || err));
     }
-  }
-};
-
-function initAccessControl() {
-  const form = document.getElementById('addAllowedUserForm');
-  if (!form) return;
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const submitBtn = form.querySelector('button[type="submit"]');
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.innerText = 'Authorizing...';
-    }
-
-    const email = document.getElementById('newAllowedEmail').value.trim();
-    const name = document.getElementById('newAllowedName').value.trim();
-    const role = document.getElementById('newAllowedRole').value;
-    const division = document.getElementById('newAllowedDivision').value;
-
-    try {
-      const res = await window.CRII_API.addAllowedUser({ email, name, role, division });
-      if (!res.success) {
-        window.showToast(res.error, 'error');
-        return;
-      }
-
-      window.showToast(`User ${email} authorized and saved successfully!`, 'success');
-      form.reset();
-      await syncPortalDivisionControls();
-      await renderAllowedUsersTable();
-    } catch (err) {
-      window.showToast('Failed to authorize account: ' + err.message, 'error');
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.innerText = 'Authorize Account';
-      }
-    }
-  });
-}
-
-async function renderAllowedUsersTable() {
-  const tbody = document.getElementById('allowedUsersTbody');
-  if (!tbody) return;
-
-  const users = await window.CRII_API.getAllowedUsers();
-  tbody.innerHTML = (users || []).map(u => `
-    <tr>
-      <td>
-        <div style="font-weight:600; color:var(--text-primary);">${escapeHtml(u.name || '')}</div>
-        <div style="font-size:0.75rem; color:var(--text-muted); font-family:monospace;">${escapeHtml(u.email || '')}</div>
-      </td>
-      <td><span class="status-chip published">${escapeHtml(u.role || 'Research Fellow')}</span></td>
-      <td>${escapeHtml(u.division || 'Scientific Division')}</td>
-      <td>${u.addedDate || '2026-09-24'}</td>
-      <td>
-        ${u.email === 'harunabdullahrakin@gmail.com' ? 
-          `<span style="font-size:0.75rem; color:var(--text-muted); font-style:italic;">Protected</span>` : 
-          `<button class="btn btn-sm" style="background:rgba(239, 68, 68, 0.1); color:#ef4444; border:1px solid rgba(239, 68, 68, 0.25);" onclick="removeAllowedEmail('${escapeHtml(u.email)}')">Revoke</button>`
-        }
-      </td>
-    </tr>
-  `).join('');
-}
-window.renderAllowedUsersTable = renderAllowedUsersTable;
-
-window.removeAllowedEmail = async function(email) {
-  if (window.confirm(`Revoke portal permissions for ${email}?`)) {
-    const res = await window.CRII_API.removeAllowedUser(email);
-    if (!res.success) {
-      window.showToast(res.error, 'error');
-      return;
-    }
-    window.showToast('User permission revoked', 'info');
-    await renderAllowedUsersTable();
   }
 };
 

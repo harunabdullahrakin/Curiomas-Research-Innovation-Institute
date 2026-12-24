@@ -77,6 +77,7 @@ async function ensurePostsTable(db) {
 
 export async function onRequestGet(context) {
   const { params, request, env } = context;
+  const editorial = context.data.portalUser?.permissions?.includes('editorial');
   let idOrSlug = null;
   if (params && params.id) {
     idOrSlug = Array.isArray(params.id) ? params.id.join('/') : String(params.id);
@@ -118,7 +119,7 @@ export async function onRequestGet(context) {
         );
         const row = await stmt.bind(idOrSlug, idOrSlug).first();
         if (row) {
-          if (deletedIds.has(row.id)) {
+          if (deletedIds.has(row.id) || (!editorial && !row.published)) {
             return new Response(JSON.stringify({ error: "Post deleted" }), {
               status: 404,
               headers: { "Content-Type": "application/json" }
@@ -139,7 +140,7 @@ export async function onRequestGet(context) {
             const list = JSON.parse(storeRow.value_json);
             if (Array.isArray(list)) {
               const found = list.find(p => p.id === idOrSlug || p.slug === idOrSlug);
-              if (found && !deletedIds.has(found.id)) {
+              if (found && !deletedIds.has(found.id) && (editorial || found.published !== false)) {
                 return new Response(JSON.stringify(found), {
                   headers: {
                     "Content-Type": "application/json",
@@ -163,7 +164,7 @@ export async function onRequestGet(context) {
       // Query list
       const url = new URL(request.url);
       const category = url.searchParams.get("category");
-      const includeDrafts = url.searchParams.get("includeDrafts") === "true";
+      const includeDrafts = editorial && url.searchParams.get("includeDrafts") === "true";
 
       let query = "SELECT * FROM posts";
       const conditions = [];

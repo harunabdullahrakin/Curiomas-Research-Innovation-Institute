@@ -3,6 +3,15 @@
  * Relational SQL storage for hero appearance, branding, festive themes, emailjs, and dynamic application form config
  */
 
+import { can, forbidden } from '../lib/portal-access.js';
+
+function requiredAccess(key) {
+  if (key === 'divisions') return 'research';
+  if (['cohorts', 'fellowship_packages', 'recruit_pages', 'app_form_config'].includes(key)) return 'admissions';
+  if (['hero', 'festive', 'branding', 'navbar', 'emailjs'].includes(key)) return 'settings';
+  return 'system';
+}
+
 const DEFAULT_SETTINGS = {
   hero: {
     mediaType: "both",
@@ -81,6 +90,7 @@ export async function onRequestGet(context) {
       const settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
 
       for (const row of (results || [])) {
+        if (!Object.hasOwn(DEFAULT_SETTINGS, row.key)) continue;
         try {
           settings[row.key] = JSON.parse(row.value_json);
         } catch (e) {
@@ -131,8 +141,9 @@ export async function onRequestPost(context) {
   try {
     const payload = await request.json();
     const key = payload.key || "hero";
+    if (typeof key !== 'string' || !can(context.data.portalUser, requiredAccess(key))) return forbidden();
     const valueJson = JSON.stringify(payload.value || {});
-    const updatedBy = payload.updatedBy || "Administrator";
+    const updatedBy = context.data.portalUser.email;
     const updatedAt = new Date().toISOString();
 
     if (env && env.DB) {

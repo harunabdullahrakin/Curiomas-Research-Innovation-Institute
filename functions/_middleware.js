@@ -3,6 +3,8 @@
  * Adds CORS, Security Headers, SPA Routing, and Edge Cache Prevention
  */
 
+import { guardPortalApi } from './lib/portal-api.js';
+
 export async function onRequest(context) {
   const { request, next } = context;
 
@@ -24,7 +26,7 @@ export async function onRequest(context) {
 
   // 2. Handle /api/* requests with dynamic CORS & Security
   if (pathname.startsWith('/api/')) {
-    const response = await next();
+    const response = await guardPortalApi(context, url) || await next();
     const newResponse = new Response(response.body, response);
     newResponse.headers.set("Access-Control-Allow-Origin", "*");
     newResponse.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");

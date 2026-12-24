@@ -164,6 +164,10 @@ export async function onRequestPost(context) {
     }
 
     const formData = await request.formData();
+    const publicUpload = !context.data.portalUser?.permissions?.includes('media');
+    if (publicUpload && formData.get('source') !== 'fellowship_application') {
+      return Response.json({ error: 'Media permission required.' }, { status: 403 });
+    }
     const file = formData.get("file") || formData.get("image") || formData.get("video");
 
     if (!file || typeof file === "string") {
@@ -173,6 +177,9 @@ export async function onRequestPost(context) {
       });
     }
 
+    if (publicUpload && !['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'video/mp4', 'video/webm', 'video/quicktime'].includes(file.type)) {
+      return Response.json({ error: 'Choose an image or video for the application.' }, { status: 400 });
+    }
     const origName = file.name || "media-file.jpg";
     const rawExt = origName.includes(".") ? origName.split(".").pop().toLowerCase() : "jpg";
     const validExts = ["jpg", "jpeg", "png", "gif", "webp", "svg", "avif", "mp4", "webm", "mov"];

@@ -1,5 +1,6 @@
 import { auth } from '../services/auth.js';
 import { renderAdminAcademicsTab } from '../components/AdminAcademicsTab.js';
+import { renderTeamAccess } from '../components/TeamAccess.js';
 
 function renderMediaPickerField({ id, accept = 'image/*', uploadLabel = 'Upload Image', placeholder = 'Paste URL or server path (/assets/... or /api/images/...)', extraOnInput = '' }) {
   const inputHook = extraOnInput ? `${extraOnInput}; window.syncMediaPreviewBadge('${id}')` : `window.syncMediaPreviewBadge('${id}')`;
@@ -175,11 +176,11 @@ export function renderPortalPageHtml() {
             <span class="portal-nav-label">Researcher Emails</span>
             <span class="portal-nav-badge" style="background: rgba(234, 88, 12, 0.15); color: #ea580c; font-weight: 700;">MX</span>
           </button>
-          <button class="portal-nav-btn" data-tab="permissions" data-tooltip="Access Control">
+          <button class="portal-nav-btn" data-tab="permissions" data-tooltip="Team access">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>
             </svg>
-            <span class="portal-nav-label">Access Control</span>
+            <span class="portal-nav-label">Team access</span>
           </button>
 
           <button class="portal-nav-btn" data-tab="sql" data-tooltip="D1 Database & SQL Studio">
@@ -358,13 +359,13 @@ export function renderPortalPageHtml() {
           <h3 style="font-size: 1.2rem; margin-bottom: 0.5rem; color: var(--text-primary);">Security & Edge Operations Status</h3>
           <p style="font-size: 0.92rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">
             CRII runs with Single Sign-On protection. Only verified emails configured in your 
-            <a href="#" onclick="showTab('permissions'); return false;" style="font-weight: 600;">Access Control Whitelist</a> can authenticate.
+            <span style="font-weight: 600;">invited team members</span> can authenticate.
             All client requests are strictly sanitized to prevent injection attacks and preserve reproducible data.
           </p>
           <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-            <button class="btn btn-secondary btn-sm" onclick="showTab('interns')">Review Intern Applications →</button>
-            <button class="btn btn-secondary btn-sm" onclick="showTab('permissions')">Manage Authorized Roster →</button>
-            <button class="btn btn-glass btn-sm" onclick="showTab('settings')">Institute & Navbar Settings</button>
+            <button class="btn btn-secondary btn-sm" data-team-tab="interns" onclick="showTab('interns')">Review applications →</button>
+            <button class="btn btn-secondary btn-sm" data-team-tab="permissions" onclick="showTab('permissions')">Team access →</button>
+            <button class="btn btn-glass btn-sm" data-team-tab="settings" onclick="showTab('settings')">Institute & Navbar Settings</button>
           </div>
         </div>
       </div>
@@ -1023,83 +1024,7 @@ export function renderPortalPageHtml() {
         </div>
       </div>
 
-      <!-- ====================================================================
-           TAB 5: ACCESS CONTROL & PERMISSIONS (MEMBER ALLOWLIST)
-           ==================================================================== -->
-      <div id="tab-permissions" class="portal-tab-content" style="display:none;">
-        <div class="portal-topbar">
-          <div class="portal-title-block">
-            <h1>Institute Access Control & Permissions</h1>
-            <p>Strictly control which verified email accounts have permission to access the management portal.</p>
-          </div>
-        </div>
-
-        <!-- Add Allowed Email Card -->
-        <div class="data-table-card" style="padding: 2rem; margin-bottom: 2rem;">
-          <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem; color: var(--text-primary);">Authorize New Account</h3>
-          <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
-            When this user signs in with their email, they will be granted portal access with the specified role.
-          </p>
-
-          <form id="addAllowedUserForm">
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label" for="newAllowedEmail">Verified Gmail / Email *</label>
-                <input type="email" id="newAllowedEmail" class="form-input" placeholder="colleague@gmail.com" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="newAllowedName">Full Name *</label>
-                <input type="text" id="newAllowedName" class="form-input" placeholder="e.g. Dr. Jane Smith" required>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label" for="newAllowedRole">Portal Permission Role *</label>
-                <select id="newAllowedRole" class="form-select" required>
-                  <option value="Research Fellow">Research Fellow (Publish Papers & View Data)</option>
-                  <option value="Intern Coordinator">Intern Coordinator (Review & Accept Admissions)</option>
-                  <option value="Institute Admin">Institute Admin (Full Management)</option>
-                  <option value="Super Admin">Super Admin (All Privileges)</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="newAllowedDivision">Assigned Division</label>
-                <select id="newAllowedDivision" class="form-select">
-                  <option value="Executive Council">Executive Council</option>
-                </select>
-              </div>
-            </div>
-
-            <div style="text-align: right; margin-top: 1rem;">
-              <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2rem;">
-                Add to Whitelist
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <!-- Whitelist Table -->
-        <div class="data-table-card">
-          <div class="table-toolbar">
-            <h3 style="font-size: 1.15rem; color: var(--text-primary);">Authorized Users Whitelist</h3>
-          </div>
-          <div class="table-wrapper">
-            <table class="admin-table">
-              <thead>
-                <tr>
-                  <th>User & Email</th>
-                  <th>Permission Role</th>
-                  <th>Division</th>
-                  <th>Added Date</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="allowedUsersTbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+      ${renderTeamAccess()}
 
       <!-- ====================================================================
            TAB 6: INSTITUTE & APPEARANCE SETTINGS

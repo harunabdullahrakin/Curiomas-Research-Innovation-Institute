@@ -115,12 +115,14 @@ export async function onRequestGet(context) {
 
       let applications = [];
       try {
-        const appRes = await env.DB.prepare("SELECT * FROM applications ORDER BY appliedDate DESC").all();
-        applications = appRes.results || [];
+        const appRes = context.data.portalUser?.permissions?.includes('admissions')
+          ? await env.DB.prepare("SELECT * FROM applications ORDER BY appliedDate DESC").all() : null;
+        applications = appRes?.results || [];
       } catch (e) {
         // Fallback to settings store if needed
         try {
-          const row = await env.DB.prepare("SELECT value_json FROM settings WHERE key = 'applications_store'").first();
+          const row = context.data.portalUser?.permissions?.includes('admissions')
+            ? await env.DB.prepare("SELECT value_json FROM settings WHERE key = 'applications_store'").first() : null;
           if (row && row.value_json) applications = JSON.parse(row.value_json);
         } catch(err){}
       }
@@ -158,6 +160,9 @@ export async function onRequestPost(context) {
 
     // Application submission
     if (isApply) {
+      if (!context.data.portalUser?.permissions?.includes('admissions')) {
+        return Response.json({ error: 'Admissions permission required.' }, { status: 403 });
+      }
       const app = {
         id: data.id || `app-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
         fullName: (data.fullName || "Anonymous Applicant").trim(),
@@ -330,23 +335,7 @@ export async function onRequestDelete(context) {
 
   if (env && env.DB) {
     try {
-      // Find candidate email first to revoke from allowed_users if granted
-      let targetEmail = null;
-      try {
-        const row = await env.DB.prepare("SELECT email FROM interns WHERE id = ?").bind(id).first();
-        if (row && row.email) targetEmail = row.email;
-      } catch (e) {}
-
-      // Delete from interns and applications tables
       await env.DB.prepare("DELETE FROM interns WHERE id = ?").bind(id).run();
-      await env.DB.prepare("DELETE FROM applications WHERE id = ?").bind(id).run();
-
-      // Revoke login permission if email existed
-      if (targetEmail) {
-        try {
-          await env.DB.prepare("DELETE FROM allowed_users WHERE email = ?").bind(targetEmail).run();
-        } catch (e) {}
-      }
     } catch (e) {
       console.error("D1 delete error:", e);
       return new Response(JSON.stringify({ error: e.message }), {

@@ -127,3 +127,13 @@ In the Cloudflare dashboard:
 Register `https://www.curiomas.zone.id/api/auth/amarauth/callback` as the exact callback in the [AmarAuth dashboard](https://amarauth.vercel.app/developers). Set the `AMARAUTH_CLIENT_ID` and `AMARAUTH_CLIENT_SECRET` encrypted bindings in the Cloudflare Pages production environment, then redeploy. Set `AMARAUTH_CALLBACK_URL` only if you're registering a different origin.
 
 Use **Continue with AmarAuth** at `/login`. A verified AmarAuth email must match an active institute member, the configured director, or an existing `ALLOWED_EMAILS` entry. Institute roles and access are still assigned by Curiomas.
+
+## Team access
+
+In the portal, open **Team access**, enter a Google email, choose a role, and add any extra permissions. Create the invite and share it using **Copy invite** or **Open email draft**. The invite becomes active when the recipient signs in to Curiomas through AmarAuth with that verified email.
+
+- **Super Admin** is the protected owner account. It can assign Admin and Member roles and access system tools.
+- **Admin** manages Member accounts and invites, plus routine institute operations.
+- **Member** can edit and publish articles, manage research and datasets, update academics, and upload media. An Admin can grant additional permissions, including permission to invite Members.
+
+For an existing D1 database, apply `migrations/0001_portal_access.sql` before deploying this version. New databases created with `schema.sql` already have these columns.

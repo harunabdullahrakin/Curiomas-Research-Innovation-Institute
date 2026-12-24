@@ -150,7 +150,7 @@ export async function onRequestPost(context) {
     }
 
     const app = {
-      id: data.id || `app-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+      id: 'app-' + crypto.randomUUID(),
       fullName: (data.fullName || "Fellow Applicant").trim(),
       email: (data.email || "").trim(),
       university: (data.university || "").trim(),
@@ -165,8 +165,8 @@ export async function onRequestPost(context) {
       paymentRef: (data.paymentRef || "").trim(),
       paymentReceiptUrl: (data.paymentReceiptUrl || "").trim(),
       recruitPageSlug: (data.recruitPageSlug || "").trim(),
-      status: data.status || "Under Review",
-      appliedDate: data.appliedDate || new Date().toISOString().split("T")[0],
+      status: "Under Review",
+      appliedDate: new Date().toISOString().split("T")[0],
       statement: (data.statement || "").trim()
     };
 
@@ -267,32 +267,14 @@ export async function onRequestPut(context) {
         const applicantName = (updatedApp.fullName || updatedApp.email.split('@')[0]).trim();
         const applicantEmail = updatedApp.email.toLowerCase().trim();
 
-        if (grantLoginAccess !== false) {
-          try {
-            await env.DB.prepare(`
-              CREATE TABLE IF NOT EXISTS allowed_users (
-                email TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT 'Research Fellow',
-                division TEXT DEFAULT 'Institute Research Council',
-                status TEXT NOT NULL DEFAULT 'Active',
-                addedDate TEXT NOT NULL,
-                autzorg_id TEXT
-              )
-            `).run().catch(() => {});
-
-            await env.DB.prepare(`
-              INSERT INTO allowed_users (email, name, role, division, status, addedDate)
-              VALUES (?, ?, ?, ?, 'Active', ?)
-              ON CONFLICT(email) DO UPDATE SET
-                name = excluded.name,
-                role = excluded.role,
-                division = excluded.division,
-                status = 'Active';
-            `).bind(applicantEmail, applicantName, assignedRole, assignedDivision, new Date().toISOString().split("T")[0]).run();
-          } catch (err) {
-            console.warn("Failed to auto-provision allowed_users for accepted fellow:", err);
-          }
+        if (grantLoginAccess !== false && context.data.portalUser?.permissions?.includes('invite')) {
+          const actor = context.data.portalUser;
+          await env.DB.prepare(`
+            INSERT INTO allowed_users (email, name, role, division, status, addedDate, access_role, invited_by)
+            SELECT ?, ?, ?, ?, 'Invited', ?, 'member', ? FROM (SELECT 1)
+            WHERE NOT EXISTS (SELECT 1 FROM allowed_users WHERE LOWER(email) = ?)
+            ON CONFLICT DO NOTHING
+          `).bind(applicantEmail, applicantName, assignedRole, assignedDivision, reviewedAt, actor.email, applicantEmail).run();
         }
 
         if (addToRoster !== false) {
@@ -318,11 +300,7 @@ export async function onRequestPut(context) {
         }
       }
 
-      if ((status === 'Declined' || status === 'Rejected') && updatedApp && updatedApp.email) {
-        try {
-          await env.DB.prepare("UPDATE allowed_users SET status = 'Disabled' WHERE LOWER(email) = LOWER(?)").bind(updatedApp.email).run().catch(() => {});
-        } catch (e) {}
-      }
+      // Team access manages portal revocation.
     }
 
     return new Response(JSON.stringify({

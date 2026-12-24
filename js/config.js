@@ -17,7 +17,6 @@ const CRII_CONFIG = {
     HERO_SETTINGS: "crii_hero_settings_v1",
     AUTH_USER: "crii_auth_user",
     AUTH_TOKEN: "crii_auth_token",
-    ALLOWED_USERS: "crii_allowed_users_v1",
     POSTS: "crii_posts_v2",
     INTERNS: "crii_interns_v2",
     DATASETS: "crii_datasets_v1",
@@ -73,19 +72,6 @@ class CriiApiClient {
   // Initialize store and defaults
   async initStore() {
     // 1. Initial Whitelist
-    if (!localStorage.getItem(CRII_CONFIG.STORAGE_KEYS.ALLOWED_USERS)) {
-      const defaultAllowed = [
-        {
-          email: "harunabdullahrakin@gmail.com",
-          name: "Harun Abdullah Rakin",
-          role: "Super Admin & Director",
-          division: "Institute Executive Council",
-          addedDate: "2026-09-24",
-          status: "Active"
-        }
-      ];
-      localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.ALLOWED_USERS, JSON.stringify(defaultAllowed));
-    }
 
     // 2. Initial Hero Appearance Settings
     if (!localStorage.getItem(CRII_CONFIG.STORAGE_KEYS.HERO_SETTINGS)) {
@@ -190,9 +176,8 @@ class CriiApiClient {
     } catch (e) {
       localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.DIVISIONS, JSON.stringify([]));
     }
-    // 5. Background sync settings and allowed users from Cloudflare D1
+    // 5. Background sync public settings from Cloudflare D1
     this.syncSettingsFromDb().catch(() => {});
-    this.syncAllowedUsersFromDb().catch(() => {});
   }
 
   // --- HERO & BRANDING CONFIGURATION (D1 SYNCED) ---
@@ -545,154 +530,6 @@ class CriiApiClient {
     window.location.reload();
   }
 
-  async getAllowedUsers() {
-    // 1. Fetch directly from Cloudflare D1 SQL backend first
-    try {
-      const res = await fetch(`${CRII_CONFIG.API_BASE}/auth/users?_t=${Date.now()}`, {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' }
-      });
-      if (res.ok) {
-        const remoteUsers = await res.json();
-        if (Array.isArray(remoteUsers)) {
-          localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.ALLOWED_USERS, JSON.stringify(remoteUsers));
-          return remoteUsers;
-        }
-      }
-    } catch (e) {
-      console.warn("D1 users fetch error, falling back to cache:", e);
-    }
-
-    // 2. Cache fallback
-    let users = [];
-    try {
-      const raw = localStorage.getItem(CRII_CONFIG.STORAGE_KEYS.ALLOWED_USERS);
-      users = raw ? JSON.parse(raw) : [];
-    } catch (e) {
-      users = [];
-    }
-
-    if (!Array.isArray(users) || users.length === 0) {
-      users = [
-        {
-          email: "harunabdullahrakin@gmail.com",
-          name: "Harun Abdullah Rakin",
-          role: "Super Admin & Director",
-          division: "Institute Executive Council",
-          status: "Active",
-          addedDate: "2026-01-01"
-        }
-      ];
-      localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.ALLOWED_USERS, JSON.stringify(users));
-    }
-
-    return users;
-  }
-
-  async syncAllowedUsersFromDb() {
-    try {
-      const res = await fetch(`${CRII_CONFIG.API_BASE}/auth/users?_t=${Date.now()}`, {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' }
-      });
-      if (res.ok) {
-        const remoteUsers = await res.json();
-        if (Array.isArray(remoteUsers)) {
-          localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.ALLOWED_USERS, JSON.stringify(remoteUsers));
-          return remoteUsers;
-        }
-      }
-    } catch (e) {
-      console.warn("syncAllowedUsersFromDb notice:", e);
-    }
-  }
-
-  async addAllowedUser(userRecord) {
-    if (!userRecord || !userRecord.email) {
-      return { success: false, error: "Email is required" };
-    }
-    const email = userRecord.email.toLowerCase().trim();
-    if (!email.includes("@")) {
-      return { success: false, error: "Please enter a valid email address" };
-    }
-
-    const raw = localStorage.getItem(CRII_CONFIG.STORAGE_KEYS.ALLOWED_USERS);
-    let users = raw ? JSON.parse(raw) : [];
-
-    if (users.some(u => u.email.toLowerCase().trim() === email)) {
-      return { success: false, error: "This email is already in the authorized list." };
-    }
-
-    const newRecord = {
-      email: email,
-      name: (userRecord.name || email.split('@')[0]).trim(),
-      role: (userRecord.role || "Research Fellow").trim(),
-      division: (userRecord.division || "Scientific Division").trim(),
-      addedDate: new Date().toISOString().split('T')[0],
-      status: "Active"
-    };
-
-    users.unshift(newRecord);
-    localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.ALLOWED_USERS, JSON.stringify(users));
-
-    // Sync to Cloudflare D1 SQL backend
-    try {
-      const token = this.getAuthToken();
-      const res = await fetch(`${CRII_CONFIG.API_BASE}/auth/users`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(newRecord)
-      });
-      if (res.ok) {
-        const saved = await res.json();
-        if (saved && saved.user) Object.assign(newRecord, saved.user);
-      }
-    } catch (e) {
-      console.warn("D1 users sync error (safely retained locally):", e);
-    }
-
-    return { success: true, user: newRecord };
-  }
-
-  async removeAllowedUser(email) {
-    const targetEmail = (email || '').toLowerCase().trim();
-    if (targetEmail === "harunabdullahrakin@gmail.com") {
-      return { success: false, error: "Cannot remove primary Super Admin account." };
-    }
-
-    // 1. Update local storage
-    const raw = localStorage.getItem(CRII_CONFIG.STORAGE_KEYS.ALLOWED_USERS);
-    let users = raw ? JSON.parse(raw) : [];
-    users = users.filter(u => u && u.email && u.email.toLowerCase().trim() !== targetEmail);
-    localStorage.setItem(CRII_CONFIG.STORAGE_KEYS.ALLOWED_USERS, JSON.stringify(users));
-
-    // 2. Await Cloudflare D1 SQL deletion
-    try {
-      const token = this.getAuthToken();
-      const res = await fetch(`${CRII_CONFIG.API_BASE}/auth/users?email=${encodeURIComponent(targetEmail)}&_t=${Date.now()}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ email: targetEmail })
-      });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        console.warn("D1 delete user response warning:", errData);
-      }
-    } catch (e) {
-      console.warn("D1 delete user error:", e);
-    }
-
-    return { success: true };
-  }
-
-
-  // --- RESEARCH DIVISIONS MANAGEMENT (D1 SYNCED) ---
   async getDivisions() {
     // 1. Fetch directly from Cloudflare D1 settings backend first
     try {
@@ -1317,28 +1154,6 @@ class CriiApiClient {
       });
     } catch (err) {
       console.warn("D1 application status sync notice:", err);
-    }
-
-    // 2. Also provision in /api/auth/users if Accepted
-    if (newStatus === 'Accepted' && grantLoginAccess) {
-      try {
-        const data = await this.getInternsData();
-        const app = (data.applications || []).find(a => a.id === appId);
-        if (app && app.email) {
-          await fetch(`${CRII_CONFIG.API_BASE}/auth/users`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: app.email,
-              name: app.fullName,
-              role: role,
-              division: division
-            })
-          });
-        }
-      } catch (err) {
-        console.warn("Direct allowed_users sync notice:", err);
-      }
     }
 
     // 3. Update Local Storage Cache

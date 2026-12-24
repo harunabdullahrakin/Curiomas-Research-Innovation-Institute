@@ -1,263 +1,112 @@
-import { adminRequired, instituteAdmin } from '../../lib/institute-admin.js';
+import { accessRow, can, forbidden, ownerAccess, portalUser, publicAccess, sameOrigin } from '../../lib/portal-access.js';
+import { accessRole, EXTRA_PERMISSIONS, OWNER_EMAIL } from '../../../shared/portal-permissions.js';
 
-/**
- * Cloudflare Pages Function: /api/auth/users
- * Institute member allowlist management via Cloudflare D1 SQL database
- */
+const fields = 'email, name, role, division, status, addedDate, access_role, access_grants, invited_by, accepted_at, access_revision';
+const emailFrom = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
+const validEmail = value => value.length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value);
+const response = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+const error = (message, status) => response({ success: false, error: message }, status);
 
-async function ensureTables(db) {
-  if (!db) return;
-  try {
-    await db.prepare(`
-      CREATE TABLE IF NOT EXISTS allowed_users (
-        email TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        role TEXT NOT NULL DEFAULT 'Research Fellow',
-        division TEXT DEFAULT 'Institute Research Council',
-        status TEXT NOT NULL DEFAULT 'Active',
-        addedDate TEXT NOT NULL,
-        autzorg_id TEXT
-      )
-    `).run().catch(() => {});
-
-    await db.prepare(`
-      CREATE TABLE IF NOT EXISTS settings (
-        key TEXT PRIMARY KEY,
-        value_json TEXT NOT NULL,
-        updatedAt TEXT,
-        updatedBy TEXT
-      )
-    `).run().catch(() => {});
-  } catch (e) {
-    console.error("ensureTables error:", e);
-  }
+function mayManage(user, email, row) {
+  if (!can(user, 'manage_access') || email === OWNER_EMAIL || email === user.email) return false;
+  return user.accessRole === 'super_admin' || accessRole(email, row) === 'member';
 }
 
-export async function onRequestGet(context) {
-  if (!await instituteAdmin(context.request, context.env)) return adminRequired();
-  const { env } = context;
-
-  if (env && env.DB) {
-    try {
-      await ensureTables(env.DB);
-
-      // Load revoked users tombstone
-      let revokedSet = new Set();
-      try {
-        const revRow = await env.DB.prepare("SELECT value_json FROM settings WHERE key = 'revoked_users'").first();
-        if (revRow && revRow.value_json) {
-          const arr = JSON.parse(revRow.value_json);
-          if (Array.isArray(arr)) arr.forEach(em => revokedSet.add(String(em).toLowerCase().trim()));
-        }
-      } catch (e) {}
-
-      // One-time seed for founding Super Admin only
-      let isInitialized = false;
-      try {
-        const initRow = await env.DB.prepare("SELECT value_json FROM settings WHERE key = 'users_initialized'").first();
-        if (initRow) isInitialized = true;
-      } catch (e) {}
-
-      if (!isInitialized) {
-        await env.DB.prepare(`
-          INSERT OR IGNORE INTO allowed_users (email, name, role, division, status, addedDate)
-          VALUES ('harunabdullahrakin@gmail.com', 'Harun Abdullah Rakin', 'Super Admin & Director', 'Institute Executive Council', 'Active', '2026-01-01')
-        `).run().catch(() => {});
-        await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value_json, updatedAt, updatedBy) VALUES ('users_initialized', 'true', datetime('now'), 'system')").run().catch(() => {});
-      }
-
-      const { results } = await env.DB.prepare(
-        "SELECT email, name, role, division, status, addedDate, autzorg_id FROM allowed_users ORDER BY addedDate DESC"
-      ).all();
-
-      // Filter out any emails marked in revoked_users
-      const activeUsers = (results || []).filter(u => u && u.email && !revokedSet.has(u.email.toLowerCase().trim()));
-
-      return new Response(JSON.stringify(activeUsers), {
-        headers: {
-          "Content-Type": "application/json",
-          "Access-Control-Allow-Origin": "*",
-          "Cache-Control": "no-cache, no-store, must-revalidate"
-        }
-      });
-    } catch (e) {
-      console.warn("Cloudflare D1 allowed_users read error:", e);
-    }
-  }
-
-  // Minimal safe fallback
-  return new Response(JSON.stringify([
-    {
-      email: "harunabdullahrakin@gmail.com",
-      name: "Harun Abdullah Rakin",
-      role: "Super Admin & Director",
-      division: "Institute Executive Council",
-      status: "Active",
-      addedDate: "2026-01-01"
-    }
-  ]), {
-    headers: {
-      "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
-      "Cache-Control": "no-cache, no-store, must-revalidate"
-    }
-  });
+function grantable(user) {
+  return Object.keys(EXTRA_PERMISSIONS).filter(key => can(user, key) && (key !== 'invite' || can(user, 'manage_access')));
 }
 
-export async function onRequestPost(context) {
-  if (!await instituteAdmin(context.request, context.env)) return adminRequired();
-  const { request, env } = context;
-
-  try {
-    const body = await request.json();
-    const email = (body.email || "").toLowerCase().trim();
-    const name = (body.name || email.split("@")[0] || "Researcher").trim();
-    const role = (body.role || "Research Fellow").trim();
-    const division = (body.division || "Scientific Division").trim();
-    const addedDate = new Date().toISOString().split("T")[0];
-
-    if (!email || !email.includes("@")) {
-      return new Response(JSON.stringify({ error: "A valid email address is required" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" }
-      });
-    }
-
-    if (env && env.DB) {
-      try {
-        await ensureTables(env.DB);
-
-        await env.DB.prepare(`
-          INSERT INTO allowed_users (email, name, role, division, status, addedDate)
-          VALUES (?, ?, ?, ?, 'Active', ?)
-          ON CONFLICT(email) DO UPDATE SET
-            name = excluded.name,
-            role = excluded.role,
-            division = excluded.division,
-            status = 'Active'
-        `).bind(email, name, role, division, addedDate).run();
-
-        // If previously revoked, un-revoke
-        try {
-          const revRow = await env.DB.prepare("SELECT value_json FROM settings WHERE key = 'revoked_users'").first();
-          if (revRow && revRow.value_json) {
-            let list = JSON.parse(revRow.value_json);
-            if (Array.isArray(list)) {
-              list = list.filter(em => String(em).toLowerCase().trim() !== email);
-              await env.DB.prepare("UPDATE settings SET value_json = ?, updatedAt = datetime('now') WHERE key = 'revoked_users'").bind(JSON.stringify(list)).run();
-            }
-          }
-        } catch (e) {}
-      } catch (dbErr) {
-        console.error("Cloudflare D1 allowed_users insert error:", dbErr);
-      }
-    }
-
-    return new Response(JSON.stringify({
-      success: true,
-      user: { email, name, role, division, status: "Active", addedDate }
-    }), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": "*",
-        "Cache-Control": "no-cache, no-store, must-revalidate"
-      }
-    });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: "Invalid request payload" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" }
-    });
-  }
+function pickAccess(user, data) {
+  const role = data.role || 'member';
+  if (role !== 'member' && !(role === 'admin' && user.accessRole === 'super_admin')) return null;
+  const grants = data.grants ?? [];
+  const allowed = grantable(user);
+  if (!Array.isArray(grants) || grants.some(key => !allowed.includes(key))) return null;
+  return { role, grants: JSON.stringify([...new Set(grants)]) };
 }
 
-export async function onRequestDelete(context) {
-  if (!await instituteAdmin(context.request, context.env)) return adminRequired();
-  const { request, env } = context;
-
-  try {
-    const url = new URL(request.url);
-    let email = url.searchParams.get("email");
-
-    if (!email) {
-      const body = await request.json().catch(() => ({}));
-      email = body.email;
-    }
-
-    if (!email) {
-      return new Response(JSON.stringify({ error: "Email query param is required" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" }
-      });
-    }
-
-    email = email.toLowerCase().trim();
-
-    if (email === "harunabdullahrakin@gmail.com") {
-      return new Response(JSON.stringify({ error: "Cannot revoke Super Admin access" }), {
-        status: 403,
-        headers: { "Content-Type": "application/json" }
-      });
-    }
-
-    if (env && env.DB) {
-      try {
-        await ensureTables(env.DB);
-
-        // 1. Delete from allowed_users table
-        await env.DB.prepare("DELETE FROM allowed_users WHERE LOWER(email) = LOWER(?)")
-          .bind(email)
-          .run();
-
-        // 2. Terminate any active sessions for this user
-        await env.DB.prepare("DELETE FROM sessions WHERE LOWER(email) = LOWER(?)")
-          .bind(email)
-          .run()
-          .catch(() => {});
-
-        // 3. Record in revoked_users tombstone in settings table
-        let revoked = [];
-        const revRow = await env.DB.prepare("SELECT value_json FROM settings WHERE key = 'revoked_users'").first();
-        if (revRow && revRow.value_json) {
-          try { revoked = JSON.parse(revRow.value_json); } catch(e){}
-        }
-        if (!Array.isArray(revoked)) revoked = [];
-        if (!revoked.includes(email)) {
-          revoked.push(email);
-          await env.DB.prepare(`
-            INSERT INTO settings (key, value_json, updatedAt, updatedBy)
-            VALUES ('revoked_users', ?, datetime('now'), 'system')
-            ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json, updatedAt=excluded.updatedAt;
-          `).bind(JSON.stringify(revoked)).run();
-        }
-      } catch (dbErr) {
-        console.error("Cloudflare D1 allowed_users delete error:", dbErr);
-      }
-    }
-
-    return new Response(JSON.stringify({ success: true, removed: email }), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": "*",
-        "Cache-Control": "no-cache, no-store, must-revalidate"
-      }
-    });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: "Failed to remove user" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" }
-    });
-  }
+function nameFrom(value, fallback) {
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : fallback;
 }
 
-export async function onRequestOptions() {
-  return new Response(null, {
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization"
-    }
-  });
+export async function onRequestGet({ request, env }) {
+  const user = await portalUser(request, env);
+  if (!can(user, 'invite') && !can(user, 'manage_access')) return forbidden();
+  const manages = can(user, 'manage_access');
+  const query = `SELECT ${fields} FROM allowed_users WHERE LOWER(email) <> ?`;
+  const order = ' ORDER BY CASE status WHEN \'Invited\' THEN 0 WHEN \'Active\' THEN 1 ELSE 2 END, LOWER(email)';
+  const statement = manages ? env.DB.prepare(query + order).bind(OWNER_EMAIL)
+    : env.DB.prepare(query + ' AND invited_by = ?' + order).bind(OWNER_EMAIL, user.email);
+  const { results } = await statement.all();
+  const members = results.map(row => ({ ...publicAccess(row), editable: mayManage(user, row.email.toLowerCase(), row) }));
+  if (manages) members.unshift({ ...ownerAccess(), editable: false });
+  return response({ members, roles: user.accessRole === 'super_admin' ? ['member', 'admin'] : ['member'],
+    grantable: grantable(user), canInvite: can(user, 'invite') });
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!sameOrigin(request)) return forbidden();
+  const user = await portalUser(request, env);
+  if (!can(user, 'invite')) return forbidden();
+  const data = await request.json().catch(() => ({})) || {};
+  const email = emailFrom(data.email);
+  if (!validEmail(email)) return error('Enter the email address they use for Google sign-in.', 400);
+  if (email === OWNER_EMAIL || email === user.email) return error('This account already has access.', 409);
+  const selection = pickAccess(user, data);
+  if (!selection) return forbidden('You cannot give one or more of those permissions.');
+  const name = nameFrom(data.name, email.split('@')[0]);
+  const date = new Date().toISOString();
+  const existing = await accessRow(env.DB, email);
+  let result;
+  if (existing) {
+    if (existing.status !== 'Disabled') return error('This email already has an invite or portal access.', 409);
+    if (!mayManage(user, email, existing)) return forbidden();
+    result = await env.DB.prepare(`UPDATE allowed_users SET name=?, access_role=?, access_grants=?, status='Invited',
+      invited_by=?, addedDate=?, accepted_at=NULL, access_revision=access_revision+1
+      WHERE email=? AND status='Disabled' AND access_revision=?`)
+      .bind(name, selection.role, selection.grants, user.email, date, existing.email, existing.access_revision).run();
+  } else {
+    result = await env.DB.prepare(`INSERT INTO allowed_users (email, name, role, status, addedDate, access_role, access_grants, invited_by)
+      VALUES (?, ?, 'Member', 'Invited', ?, ?, ?, ?) ON CONFLICT DO NOTHING`)
+      .bind(email, name, date, selection.role, selection.grants, user.email).run();
+  }
+  if (!result.meta.changes) return error('This invite changed. Refresh the list and try again.', 409);
+  return response({ success: true }, 201);
+}
+
+export async function onRequestPatch({ request, env }) {
+  if (!sameOrigin(request)) return forbidden();
+  const user = await portalUser(request, env);
+  if (!can(user, 'manage_access')) return forbidden();
+  const data = await request.json().catch(() => ({})) || {};
+  const email = emailFrom(data.email);
+  const row = validEmail(email) && await accessRow(env.DB, email);
+  if (!row || row.status === 'Disabled') return error('This member or invite could not be found.', 404);
+  if (!mayManage(user, email, row)) return forbidden();
+  const selection = pickAccess(user, data);
+  if (!selection) return forbidden('You cannot give one or more of those permissions.');
+  const result = await env.DB.prepare(`UPDATE allowed_users SET name=?, access_role=?, access_grants=?, access_revision=access_revision+1
+    WHERE email=? AND status <> 'Disabled' AND access_revision=?`)
+    .bind(nameFrom(data.name, row.name), selection.role, selection.grants, row.email, data.revision ?? -1).run();
+  return result.meta.changes ? response({ success: true }) : error('Access changed. Refresh the list and try again.', 409);
+}
+
+export async function onRequestDelete({ request, env }) {
+  if (!sameOrigin(request)) return forbidden();
+  const user = await portalUser(request, env);
+  if (!can(user, 'manage_access')) return forbidden();
+  const data = await request.json().catch(() => ({})) || {};
+  const email = emailFrom(data.email);
+  const row = validEmail(email) && await accessRow(env.DB, email);
+  if (!row || row.status === 'Disabled') return error('This member or invite could not be found.', 404);
+  if (!mayManage(user, email, row)) return forbidden();
+  if (data.revision !== row.access_revision) return error('Access changed. Refresh the list and try again.', 409);
+  const [changed] = await env.DB.batch([
+    env.DB.prepare("UPDATE allowed_users SET status = 'Disabled', access_revision = access_revision + 1 WHERE email=? AND access_revision=?")
+      .bind(row.email, data.revision),
+    env.DB.prepare(`DELETE FROM sessions WHERE LOWER(email)=? AND EXISTS (
+      SELECT 1 FROM allowed_users WHERE email=? AND status='Disabled' AND access_revision=?)`)
+      .bind(email, row.email, data.revision + 1),
+  ]);
+  return changed.meta.changes ? response({ success: true }) : error('Access changed. Refresh the list and try again.', 409);
 }

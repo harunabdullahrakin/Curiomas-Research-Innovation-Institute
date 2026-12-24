@@ -89,7 +89,12 @@ CREATE TABLE IF NOT EXISTS allowed_users (
   division TEXT DEFAULT 'Institute Research Council',
   status TEXT NOT NULL DEFAULT 'Active',
   addedDate TEXT NOT NULL,
-  autzorg_id TEXT
+  autzorg_id TEXT,
+  access_role TEXT,
+  access_grants TEXT NOT NULL DEFAULT '[]',
+  invited_by TEXT,
+  accepted_at TEXT,
+  access_revision INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_allowed_users_status ON allowed_users(status);
