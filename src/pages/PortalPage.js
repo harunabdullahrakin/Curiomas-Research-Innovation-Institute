@@ -2,6 +2,21 @@ import { auth } from '../services/auth.js';
 import { renderAdminAcademicsTab } from '../components/AdminAcademicsTab.js';
 import { renderTeamAccess } from '../components/TeamAccess.js';
 
+const workspaceIcons = {
+  article: '<path d="M12 20h8M15.5 5.5l3 3M4 20l4-.9L19 8a2.1 2.1 0 0 0-3-3L5 16z"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+  people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m1 3a4 4 0 0 1 3 4v2"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m5 19 5-5 3 3 3-4 4 4"/>',
+};
+
+function renderWorkspaceAction(tab, title, description, icon, tone) {
+  return `<button type="button" class="workspace-task" data-team-tab="${tab}" data-workspace-action>
+    <span class="workspace-task-icon ${tone}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${workspaceIcons[icon]}</svg></span>
+    <span class="workspace-task-copy"><strong>${title}</strong><span>${description}</span></span>
+    <span class="workspace-task-arrow" aria-hidden="true">›</span>
+  </button>`;
+}
+
 function renderMediaPickerField({ id, accept = 'image/*', uploadLabel = 'Upload Image', placeholder = 'Paste URL or server path (/assets/... or /api/images/...)', extraOnInput = '' }) {
   const inputHook = extraOnInput ? `${extraOnInput}; window.syncMediaPreviewBadge('${id}')` : `window.syncMediaPreviewBadge('${id}')`;
   return `
@@ -37,11 +52,11 @@ export function renderPortalPageHtml() {
           <div class="portal-brand">
             <a href="/" class="portal-brand-content" title="Return to CRII Public Website">
               <div class="brand-logo-container">
-                <img src="/assets/curiomas-no-bg.png" alt="CRII Logo" class="brand-logo-img">
+                <img src="/assets/curiomas-no-bg.png" alt="" class="brand-logo-img">
               </div>
               <div class="brand-text-block">
-                <div class="brand-title">CRII PORTAL</div>
-                <div class="brand-badge">Institute Verified</div>
+                <div class="brand-title">Curiomas</div>
+                <div class="brand-subtitle">Team workspace</div>
               </div>
             </a>
 
@@ -68,154 +83,121 @@ export function renderPortalPageHtml() {
             </button>
           </div>
 
-      <!-- Navigation Menu -->
-      <nav class="portal-nav">
-        
-        <!-- Group 1: General -->
+      <nav class="portal-nav" aria-label="Workspace navigation">
         <div class="portal-nav-group">
-          <div class="portal-nav-group-title">Main</div>
-          <button class="portal-nav-btn active" data-tab="overview" data-tooltip="Overview">
+          <button class="portal-nav-btn active" data-tab="overview" data-tooltip="Overview" aria-label="Overview">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>
             </svg>
             <span class="portal-nav-label">Overview</span>
           </button>
         </div>
-
-        <!-- Group 2: Research & Publishing -->
         <div class="portal-nav-group">
-          <div class="portal-nav-group-title">Research & Editorial</div>
-          
-          <button class="portal-nav-btn" data-tab="posts" data-tooltip="Publications & Blog">
+          <div class="portal-nav-group-title">Content</div>
+          <button class="portal-nav-btn" data-tab="posts" data-tooltip="Articles" aria-label="Articles">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
             </svg>
-            <span class="portal-nav-label">Publications & Blog</span>
+            <span class="portal-nav-label">Articles</span>
           </button>
-
-          <button class="portal-nav-btn" data-tab="divisions" data-tooltip="Research Divisions">
+          <button class="portal-nav-btn" data-tab="divisions" data-tooltip="Research divisions" aria-label="Research divisions">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><line x1="12" y1="9" x2="12" y2="3"/><line x1="12" y1="15" x2="12" y2="21"/><line x1="9" y1="12" x2="3" y2="12"/><line x1="15" y1="12" x2="21" y2="12"/>
             </svg>
-            <span class="portal-nav-label">Research Divisions</span>
+            <span class="portal-nav-label">Research divisions</span>
           </button>
-
-          <button class="portal-nav-btn" data-tab="datasets" data-tooltip="Open Datasets">
+          <button class="portal-nav-btn" data-tab="datasets" data-tooltip="Datasets" aria-label="Datasets">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
             </svg>
-            <span class="portal-nav-label">Open Datasets</span>
+            <span class="portal-nav-label">Datasets</span>
           </button>
-
-          <button class="portal-nav-btn" data-tab="academics" data-tooltip="Academics (SSC / HSC)">
+          <button class="portal-nav-btn" data-tab="academics" data-tooltip="Academic resources" aria-label="Academic resources">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
             </svg>
-            <span class="portal-nav-label">Academics (SSC/HSC)</span>
-            <span class="portal-nav-badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; font-weight: 700;">EDU</span>
+            <span class="portal-nav-label">Academic resources</span>
           </button>
-        </div>
-
-        <!-- Group 3: Community & Cohorts -->
-        <div class="portal-nav-group">
-          <div class="portal-nav-group-title">Community & Queue</div>
-
-          <button class="portal-nav-btn" data-tab="roster" data-tooltip="Team & Fellows">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-            </svg>
-            <span class="portal-nav-label">Team & Fellows</span>
-          </button>
-
-          <button class="portal-nav-btn" data-tab="interns" data-tooltip="Admissions Queue">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-            </svg>
-            <span class="portal-nav-label">Admissions Queue</span>
-            <span id="sidebarAppBadge" class="portal-nav-badge">0</span>
-          </button>
-
-          <button class="portal-nav-btn" data-tab="cohorts" data-tooltip="Who Can Join Us">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>
-            </svg>
-            <span class="portal-nav-label">Who Can Join Us?</span>
-          </button>
-
-          <button class="portal-nav-btn" data-tab="recruit" data-tooltip="Fees, Packages & Recruit Pages">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
-            </svg>
-            <span class="portal-nav-label">Packages & Recruit Pages</span>
-          </button>
-        </div>
-
-        <!-- Group 4: Storage & Media Manager -->
-        <div class="portal-nav-group">
-          <div class="portal-nav-group-title">Storage & Assets</div>
-
-          <button class="portal-nav-btn" data-tab="storage" data-tooltip="Media Storage Manager">
+          <button class="portal-nav-btn" data-tab="storage" data-tooltip="Media library" aria-label="Media library">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
             </svg>
-            <span class="portal-nav-label">Media & R2 Storage</span>
-            <span id="sidebarMediaBadge" class="portal-nav-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-weight: 700;">R2</span>
+            <span class="portal-nav-label">Media library</span>
           </button>
         </div>
-
-        <!-- Group 5: Governance & System -->
         <div class="portal-nav-group">
-          <div class="portal-nav-group-title">Governance & Settings</div>
-
-          
-          <button class="portal-nav-btn" data-tab="aliases" data-tooltip="Researcher Emails (ImprovMX)">
+          <div class="portal-nav-group-title">People</div>
+          <button class="portal-nav-btn" data-tab="interns" data-tooltip="Applications" aria-label="Applications">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-              <polyline points="22,6 12,13 2,6"/>
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
             </svg>
-            <span class="portal-nav-label">Researcher Emails</span>
-            <span class="portal-nav-badge" style="background: rgba(234, 88, 12, 0.15); color: #ea580c; font-weight: 700;">MX</span>
+            <span class="portal-nav-label">Applications</span>
+            <span id="sidebarAppBadge" class="portal-nav-badge" hidden>0</span>
           </button>
-          <button class="portal-nav-btn" data-tab="permissions" data-tooltip="Team access">
+          <button class="portal-nav-btn" data-tab="permissions" data-tooltip="Team access" aria-label="Team access">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>
             </svg>
             <span class="portal-nav-label">Team access</span>
           </button>
-
-          <button class="portal-nav-btn" data-tab="sql" data-tooltip="D1 Database & SQL Studio">
+          <button class="portal-nav-btn" data-tab="roster" data-tooltip="Team directory" aria-label="Team directory">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span class="portal-nav-label">Team directory</span>
+          </button>
+        </div>
+        <div class="portal-nav-group">
+          <div class="portal-nav-group-title">Settings</div>
+          <button class="portal-nav-btn" data-tab="settings" data-tooltip="Website settings" aria-label="Website settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span class="portal-nav-label">Website settings</span>
+          </button>
+        </div>
+        <details class="portal-nav-group portal-advanced">
+          <summary aria-label="Advanced tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg><span class="portal-nav-label">Advanced tools</span><span class="portal-advanced-chevron" aria-hidden="true">⌄</span></summary>
+          <button class="portal-nav-btn" data-tab="cohorts" data-tooltip="Eligibility" aria-label="Eligibility">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>
+            </svg>
+            <span class="portal-nav-label">Eligibility</span>
+          </button>
+          <button class="portal-nav-btn" data-tab="recruit" data-tooltip="Recruitment pages" aria-label="Recruitment pages">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            </svg>
+            <span class="portal-nav-label">Recruitment pages</span>
+          </button>
+          <button class="portal-nav-btn" data-tab="emailer" onclick="openEmailComposer('', '', '', ''); return false;" data-tooltip="Compose email" aria-label="Compose email">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+            <span class="portal-nav-label">Compose email</span>
+          </button>
+          <button class="portal-nav-btn" data-tab="aliases" data-tooltip="Email forwarding" aria-label="Email forwarding">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+              <polyline points="22,6 12,13 2,6"/>
+            </svg>
+            <span class="portal-nav-label">Email forwarding</span>
+          </button>
+          <button class="portal-nav-btn" data-tab="sql" data-tooltip="Database tools" aria-label="Database tools">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <ellipse cx="12" cy="5" rx="9" ry="3"/>
               <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
               <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
             </svg>
-            <span class="portal-nav-label">D1 SQL Studio</span>
-            <span class="portal-nav-badge" style="background: rgba(234, 88, 12, 0.15); color: #ea580c; font-weight: 700;">D1</span>
+            <span class="portal-nav-label">Database tools</span>
           </button>
-          <button class="portal-nav-btn" data-tab="settings" data-tooltip="Institute & Navbar">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
-            </svg>
-            <span class="portal-nav-label">Institute & Navbar</span>
-          </button>
-
-          <button class="portal-nav-btn" data-tab="emailer" onclick="openEmailComposer('', '', '', ''); return false;" data-tooltip="Email Dispatcher">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-            </svg>
-            <span class="portal-nav-label">Email Dispatcher</span>
-            <span class="portal-nav-badge" style="background: rgba(234, 88, 12, 0.15); color: #ea580c; font-weight: 700;">Gmail</span>
-          </button>
-
-          <button class="portal-nav-btn" data-tab="aihelp" onclick="window.openAiHelpModal('chat'); return false;" data-tooltip="AI Help & Free APIs Guide">
+          <button class="portal-nav-btn" data-tab="aihelp" onclick="window.openAiHelpModal('chat'); return false;" data-tooltip="Portal help" aria-label="Portal help">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
             </svg>
-            <span class="portal-nav-label">AI Help & Guides</span>
-            <span class="portal-nav-badge" style="background: rgba(234, 88, 12, 0.18); color: #ea580c; font-weight: 700;">AI</span>
+            <span class="portal-nav-label">Portal help</span>
           </button>
-        </div>
-
+        </details>
       </nav>
 
       <!-- Sidebar Footer -->
@@ -249,21 +231,13 @@ export function renderPortalPageHtml() {
           </div>
         </div>
 
-        <a href="/" class="portal-public-link" title="Open Public Website">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-            <polyline points="15 3 21 3 21 9"/>
-            <line x1="10" y1="14" x2="21" y2="3"/>
-          </svg>
-          <span class="portal-public-label">View Public Site ↗</span>
-        </a>
       </div>
     </aside>
 
     <!-- Mobile Topbar for Admin Portal -->
     <header class="portal-mobile-topbar" id="portalMobileTopbar">
       <div class="portal-mobile-brand">
-        <button id="portalMobileMenuBtn" class="portal-mobile-menu-btn" type="button" aria-label="Open portal navigation">
+        <button id="portalMobileMenuBtn" class="portal-mobile-menu-btn" type="button" aria-controls="portalSidebar" aria-expanded="false" aria-label="Open workspace menu">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="3" y1="12" x2="21" y2="12"></line>
             <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -272,7 +246,7 @@ export function renderPortalPageHtml() {
         </button>
         <div style="display:flex; align-items:center; gap:0.55rem;">
           <img src="/assets/curiomas-no-bg.png" alt="CRII" style="width:26px; height:26px; object-fit:contain;">
-          <span style="font-weight:700; font-size:0.98rem; color:var(--text-primary); letter-spacing:0.03em;">CRII PORTAL</span>
+          <span style="font-weight:700; font-size:0.98rem; color:var(--text-primary); letter-spacing:0.03em;">Curiomas</span>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:0.5rem;">
@@ -287,88 +261,46 @@ export function renderPortalPageHtml() {
 
     <!-- Main Content Area -->
     <main class="portal-main">
+      <header class="workspace-topbar">
+        <div class="workspace-location">Workspace <span aria-hidden="true">/</span> <strong id="workspaceSectionName">Overview</strong></div>
+        <a href="/">Public website <span aria-hidden="true">↗</span></a>
+      </header>
       <!-- ====================================================================
            TAB 1: OVERVIEW
            ==================================================================== -->
       <div id="tab-overview" class="portal-tab-content">
-        <div class="portal-topbar">
-          <div class="portal-title-block">
-            <h1>Institute Operations Dashboard</h1>
-            <p>Overview of publications, admissions queue, and open datasets.</p>
+        <section class="workspace-hero" aria-labelledby="workspaceWelcome">
+          <div>
+            <p class="workspace-hero-label">Curiomas workspace</p>
+            <h1 id="workspaceWelcome">Welcome back</h1>
+            <p id="workspaceWelcomeText">Manage your institute’s content, applications, and team in one place.</p>
           </div>
-          <div style="display:inline-flex; gap:0.6rem; align-items:center;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="openEmailComposer('', '', '', '')" title="Compose Email via curiomas.members@gmail.com" style="display:inline-flex; align-items:center; gap:0.4rem;">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-              <span>Compose Email</span>
-            </button>
-            <button class="btn btn-primary btn-sm" onclick="showTab('posts'); if (window.openBloggerEditor) openBloggerEditor(null);">
-              <span>+ New Publication</span>
-            </button>
-          </div>
-        </div>
+          <button type="button" class="workspace-hero-action" data-team-tab="posts" data-workspace-action="article">
+            <span aria-hidden="true">+</span> Write an article
+          </button>
+        </section>
 
-        <!-- Metric Cards -->
-        <div class="metrics-grid">
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-title">Published Papers</span>
-              <svg class="metric-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
-              </svg>
-            </div>
-            <div id="statPapers" class="metric-val">0</div>
-            <div class="metric-desc">Available in open catalog</div>
+        <section id="workspaceActions" class="workspace-section" aria-labelledby="workspaceActionsTitle">
+          <h2 id="workspaceActionsTitle">Quick actions</h2>
+          <div class="workspace-action-grid">
+            ${renderWorkspaceAction('posts', 'Articles', 'Find, edit, and publish articles.', 'article', 'leaf')}
+            ${renderWorkspaceAction('interns', 'Review applications', 'Open the fellowship application queue.', 'clock', 'sand')}
+            ${renderWorkspaceAction('permissions', 'Team access', 'Create invitations and manage access.', 'people', 'violet')}
+            ${renderWorkspaceAction('storage', 'Media library', 'Upload and find images and videos.', 'image', 'blue')}
           </div>
+        </section>
 
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-title">Active Fellows</span>
-              <svg class="metric-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-              </svg>
-            </div>
-            <div id="statInterns" class="metric-val">0</div>
-            <div class="metric-desc">Engaged across 4 divisions</div>
-          </div>
-
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-title">Admissions Queue</span>
-              <svg class="metric-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-              </svg>
-            </div>
-            <div id="statApps" class="metric-val" style="color: var(--accent-amber);">0</div>
-            <div class="metric-desc">Pending committee review</div>
-          </div>
-
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-title">Open Datasets</span>
-              <svg class="metric-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
-              </svg>
-            </div>
-            <div id="statDatasets" class="metric-val">0</div>
-            <div class="metric-desc">Open science formats</div>
-          </div>
-        </div>
-
-        <!-- Quick Summary Box -->
-        <div class="card" style="padding: 2rem;">
-          <h3 style="font-size: 1.2rem; margin-bottom: 0.5rem; color: var(--text-primary);">Security & Edge Operations Status</h3>
-          <p style="font-size: 0.92rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">
-            CRII runs with Single Sign-On protection. Only verified emails configured in your 
-            <span style="font-weight: 600;">invited team members</span> can authenticate.
-            All client requests are strictly sanitized to prevent injection attacks and preserve reproducible data.
-          </p>
-          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-            <button class="btn btn-secondary btn-sm" data-team-tab="interns" onclick="showTab('interns')">Review applications →</button>
-            <button class="btn btn-secondary btn-sm" data-team-tab="permissions" onclick="showTab('permissions')">Team access →</button>
-            <button class="btn btn-glass btn-sm" data-team-tab="settings" onclick="showTab('settings')">Institute & Navbar Settings</button>
-          </div>
-        </div>
+        <section class="workspace-section" aria-labelledby="workspaceStatsTitle">
+          <h2 id="workspaceStatsTitle">Institute at a glance</h2>
+          <dl class="workspace-stats">
+            <div><dt>Published articles</dt><dd id="statPapers">—</dd></div>
+            <div><dt>Active fellows</dt><dd id="statInterns">—</dd></div>
+            <div data-team-tab="interns"><dt>Pending applications</dt><dd id="statApps">—</dd></div>
+            <div><dt>Open datasets</dt><dd id="statDatasets">—</dd></div>
+          </dl>
+        </section>
       </div>
+
 
       <!-- ====================================================================
            TAB 2: PUBLICATIONS & BLOG (Blogger.com Style Studio)
@@ -379,14 +311,14 @@ export function renderPortalPageHtml() {
         <div id="postsDirectoryView">
           <div class="portal-topbar">
             <div class="portal-title-block">
-              <h1>Research Publications & Dispatches</h1>
-              <p>Curate peer-grade research papers, track revision history, and publish new dispatches.</p>
+              <h1>Articles</h1>
+              <p>Find, edit, and publish articles.</p>
             </div>
             <button class="btn btn-primary" id="openNewPostEditorBtn">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
               </svg>
-              <span>+ Create New Publication</span>
+              <span>Write an article</span>
             </button>
           </div>
 
@@ -602,7 +534,7 @@ export function renderPortalPageHtml() {
       <div id="tab-divisions" class="portal-tab-content" style="display:none;">
         <div class="portal-topbar">
           <div class="portal-title-block">
-            <h1>Research Divisions Management</h1>
+            <h1>Research divisions</h1>
             <p>Create, edit, and organize the scientific research divisions displayed on the homepage and across the research repository.</p>
           </div>
           <button class="btn btn-primary" onclick="openDivisionModal()">
@@ -624,7 +556,7 @@ export function renderPortalPageHtml() {
       <div id="tab-cohorts" class="portal-tab-content" style="display:none;">
         <div class="portal-topbar">
           <div class="portal-title-block">
-            <h1>Who Can Join Us? (Cohort Admissions)</h1>
+            <h1>Eligibility</h1>
             <p>Create, edit, and organize the admission and cohort profiles displayed on the homepage "Who can join us?" section.</p>
           </div>
           <button class="btn btn-primary" onclick="openCohortModal()">
@@ -827,7 +759,7 @@ export function renderPortalPageHtml() {
       <div id="tab-recruit" class="portal-tab-content" style="display:none;">
         <div class="portal-topbar">
           <div class="portal-title-block">
-            <h1>Student Fees, Packages & Recruit Pages</h1>
+            <h1>Recruitment pages</h1>
             <p>Configure fellowship fee tiers, benefits packages, and launch custom recruitment landing pages with embedded live applications.</p>
           </div>
           <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
@@ -872,7 +804,7 @@ export function renderPortalPageHtml() {
       <div id="tab-roster" class="portal-tab-content" style="display:none;">
         <div class="portal-topbar">
           <div class="portal-title-block">
-            <h1>Institute Roster & Core Team Management</h1>
+            <h1>Team directory</h1>
             <p>Manage real core team members, student research fellows, profile photos, bios, roles, and socials.</p>
           </div>
           <button class="btn btn-primary" id="openAddResearcherBtn">
@@ -905,7 +837,7 @@ export function renderPortalPageHtml() {
       <div id="tab-interns" class="portal-tab-content" style="display:none;">
         <div class="portal-topbar">
           <div class="portal-title-block">
-            <h1>Student Fellowship Admissions Queue</h1>
+            <h1>Applications</h1>
             <p>Review incoming student applications, evaluate statements, and enroll candidates.</p>
           </div>
         </div>
@@ -938,7 +870,7 @@ export function renderPortalPageHtml() {
       <div id="tab-datasets" class="portal-tab-content" style="display:none;">
         <div class="portal-topbar">
           <div class="portal-title-block">
-            <h1>Open Datasets Repository Manager</h1>
+            <h1>Datasets</h1>
             <p>Publish and curate reproducible scientific datasets for public download.</p>
           </div>
         </div>
@@ -1036,7 +968,7 @@ export function renderPortalPageHtml() {
       <div id="tab-aliases" class="portal-tab-content" style="display:none;">
         <div class="portal-topbar">
           <div class="portal-title-block">
-            <h1>Researcher Custom Emails & Forwarding</h1>
+            <h1>Email forwarding</h1>
             <p>Provide and manage custom verified @domain email aliases for institute researchers, forwarding seamlessly to their personal Gmail accounts via ImprovMX.</p>
           </div>
           <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
@@ -1159,7 +1091,7 @@ export function renderPortalPageHtml() {
       <div id="tab-settings" class="portal-tab-content" style="display:none;">
         <div class="portal-topbar">
           <div class="portal-title-block">
-            <h1>Institute & Appearance Settings</h1>
+            <h1>Website settings</h1>
             <p>Configure the homepage hero video, backdrop blur, overlay darkness, navbar title, and single sign-on settings.</p>
           </div>
         </div>
@@ -1580,7 +1512,7 @@ export function renderPortalPageHtml() {
       <div id="tab-storage" class="portal-tab-content" style="display:none;">
         <div class="portal-topbar">
           <div class="portal-title-block">
-            <h1>Image & Video Storage Manager</h1>
+            <h1>Media library</h1>
             <p>Cloudflare R2 Bucket Object Catalog — Upload, inspect, manage, and delete images and videos.</p>
           </div>
           <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
@@ -2986,10 +2918,6 @@ export function renderPortalPageHtml() {
     </div>
   </div>
 
-  <button type="button" id="portalFloatingAiHelpBtn" onclick="window.openAiHelpModal('chat')" title="CRII AI Assistant & Free APIs Help" style="position:fixed; right:1.35rem; bottom:1.35rem; z-index:950; display:inline-flex; align-items:center; gap:0.45rem; padding:0.62rem 1.05rem; border-radius:999px; border:1px solid rgba(234,88,12,0.45); background:linear-gradient(135deg, #ea580c, #f97316); color:#ffffff; font-weight:700; font-size:0.84rem; box-shadow:0 10px 26px rgba(234,88,12,0.34); cursor:pointer;">
-    <span>✨</span>
-    <span>AI Help</span>
-  </button>
 
     </div>
   `;

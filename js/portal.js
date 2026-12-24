@@ -132,8 +132,20 @@ async function initPortalDashboard() {
   }
 
   document.querySelectorAll('.portal-nav-btn, [data-team-tab]').forEach(link => {
-    if (!canOpenTab(link.dataset.tab || link.dataset.teamTab)) link.style.display = 'none';
+    link.hidden = !canOpenTab(link.dataset.tab || link.dataset.teamTab);
   });
+  document.querySelectorAll('.portal-nav-group').forEach(group => {
+    group.hidden = !group.querySelector('.portal-nav-btn:not([hidden])');
+  });
+  const quickActions = document.getElementById('workspaceActions');
+  if (quickActions) quickActions.hidden = !quickActions.querySelector('.workspace-task:not([hidden])');
+  const welcome = document.getElementById('workspaceWelcome');
+  const firstName = user.name?.trim().split(/\s+/)[0];
+  if (welcome && firstName) welcome.textContent = 'Welcome back, ' + firstName;
+  const intro = document.getElementById('workspaceWelcomeText');
+  if (intro && !(hasPermission('editorial') || hasPermission('admissions') || canOpenTab('permissions'))) {
+    intro.textContent = 'Use the menu to find the tools available to you.';
+  }
   if (canOpenTab('permissions')) mountTeamAccess();
   initSidebarNavigation();
   initSidebarToggle();
@@ -201,40 +213,30 @@ function initSidebarToggle() {
     });
   }
 
-  // Mobile menu button handler
-  if (mobileMenuBtn) {
-    mobileMenuBtn.addEventListener('click', () => {
-      sidebar.classList.add('mobile-open');
-      if (backdrop) backdrop.classList.add('active');
-    });
+  const mobile = window.matchMedia('(max-width: 992px)');
+  const closeButton = document.getElementById('portalSidebarCloseBtn');
+  function setDrawer(open) {
+    sidebar.classList.toggle('mobile-open', open);
+    backdrop?.classList.toggle('active', open);
+    mobileMenuBtn?.setAttribute('aria-expanded', String(open));
+    if (open) closeButton?.focus();
   }
-
-  // Mobile drawer explicit close button
-  const sidebarCloseBtn = document.getElementById('portalSidebarCloseBtn');
-  if (sidebarCloseBtn) {
-    sidebarCloseBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      sidebar.classList.remove('mobile-open');
-      if (backdrop) backdrop.classList.remove('active');
-    });
+  function closeDrawer(restoreFocus = true) {
+    setDrawer(false);
+    if (restoreFocus) mobileMenuBtn?.focus();
   }
-
-  // Mobile backdrop click handler
-  if (backdrop) {
-    backdrop.addEventListener('click', () => {
-      sidebar.classList.remove('mobile-open');
-      backdrop.classList.remove('active');
-    });
-  }
-
-  // Close mobile sidebar when nav button or public link clicked
-  document.querySelectorAll('.portal-nav-btn, .portal-public-link').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (window.innerWidth <= 992) {
-        sidebar.classList.remove('mobile-open');
-        if (backdrop) backdrop.classList.remove('active');
-      }
-    });
+  setDrawer(false);
+  mobileMenuBtn?.addEventListener('click', () => setDrawer(true));
+  closeButton?.addEventListener('click', () => closeDrawer());
+  backdrop?.addEventListener('click', () => closeDrawer());
+  sidebar.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && sidebar.classList.contains('mobile-open')) closeDrawer();
+  });
+  sidebar.addEventListener('click', event => {
+    if (mobile.matches && event.target.closest('.portal-nav-btn')) closeDrawer(false);
+  });
+  sidebar.querySelector('.portal-advanced summary')?.addEventListener('click', () => {
+    if (!mobile.matches && sidebar.classList.contains('collapsed')) toggleBtn?.click();
   });
 
   // Keyboard shortcut Ctrl+B or Cmd+B to toggle sidebar
@@ -263,13 +265,16 @@ function initSidebarToggle() {
 }
 // -----------------------------------------------------------------------------
 function initSidebarNavigation() {
-  const buttons = document.querySelectorAll('.portal-nav-btn');
-  buttons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      buttons.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentTab = btn.dataset.tab;
-      showTab(currentTab);
+  document.querySelectorAll('.portal-nav-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      const tab = button.dataset.tab;
+      if (tab !== 'emailer' && tab !== 'aihelp') showTab(tab, { focus: true });
+    });
+  });
+  document.querySelectorAll('[data-workspace-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      showTab(button.dataset.teamTab, { focus: true });
+      if (button.dataset.workspaceAction === 'article') window.openBloggerEditor?.(null);
     });
   });
 
@@ -283,21 +288,35 @@ function initSidebarNavigation() {
   // Restore tab from URL parameter on load/reload
   const urlParams = new URLSearchParams(window.location.search);
   const initialTab = urlParams.get('tab') || urlParams.get('page');
-  if (initialTab && document.getElementById(`tab-${initialTab}`)) {
-    currentTab = initialTab;
-  }
-  showTab(currentTab);
+  showTab(initialTab || 'overview');
 }
 
-function showTab(tabName) {
-  if (!canOpenTab(tabName)) tabName = 'overview';
+function showTab(tabName, { focus = false } = {}) {
+  if (tabName === 'applications') tabName = 'interns';
+  if (!canOpenTab(tabName) || !document.getElementById('tab-' + tabName)) tabName = 'overview';
   document.querySelectorAll('.portal-tab-content').forEach(el => el.style.display = 'none');
   const target = document.getElementById(`tab-${tabName}`);
   if (target) target.style.display = 'block';
 
-  document.querySelectorAll('.portal-nav-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.tab === tabName);
+  document.querySelectorAll('.portal-nav-btn').forEach(button => {
+    const active = button.dataset.tab === tabName;
+    button.classList.toggle('active', active);
+    if (active) {
+      button.setAttribute('aria-current', 'page');
+      const group = button.closest('details');
+      if (group) group.open = true;
+      const sectionName = document.getElementById('workspaceSectionName');
+      if (sectionName) sectionName.textContent = button.dataset.tooltip;
+    } else {
+      button.removeAttribute('aria-current');
+    }
   });
+  if (focus && target) {
+    const heading = target.querySelector('h1');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
 
   currentTab = tabName;
   if (tabName === 'posts' && typeof renderPostsDirectory === 'function') {
@@ -312,7 +331,7 @@ function showTab(tabName) {
     renderRosterGrid();
   }
   if (tabName === 'permissions' && typeof window.refreshTeamAccess === 'function') window.refreshTeamAccess();
-  if (tabName === 'applications' && typeof renderApplicationsTable === 'function') {
+  if (tabName === 'interns' && typeof renderApplicationsTable === 'function') {
     syncPortalDivisionControls();
     renderApplicationsTable();
   }
@@ -370,7 +389,10 @@ async function refreshDashboardData() {
   if (statDatasets) statDatasets.innerText = stats.openDatasets;
 
   const appBadge = document.getElementById('sidebarAppBadge');
-  if (appBadge) appBadge.innerText = stats.pendingApplications;
+  if (appBadge) {
+    appBadge.textContent = stats.pendingApplications;
+    appBadge.hidden = !stats.pendingApplications;
+  }
 
   renderPostsDirectory();
   renderRosterGrid();

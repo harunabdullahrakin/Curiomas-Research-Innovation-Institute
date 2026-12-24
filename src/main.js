@@ -10,6 +10,7 @@ import '../css/components.css';
 import '../css/portal.css';
 import '../css/team-access.css';
 import '../css/word-editor.css';
+import '../css/workspace.css';
 
 // 2. Underlying Institute Data Layer & Module Engines
 import '../js/config.js';
