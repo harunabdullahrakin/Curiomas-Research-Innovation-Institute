@@ -30,7 +30,7 @@ export class Router {
       if (!anchor) return;
 
       const href = anchor.getAttribute('href');
-      if (!href) return;
+      if (!href || href.startsWith('/api/')) return;
 
       // Ignore external links, mailto, tel, javascript
       if (href.startsWith('http://') || href.startsWith('https://') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:')) {
